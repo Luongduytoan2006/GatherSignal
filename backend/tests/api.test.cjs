@@ -1,0 +1,346 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { mkdtempSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { createServer, get } = require('node:http');
+const { generateKeyPairSync, sign } = require('node:crypto');
+const bs58 = require('bs58').default;
+const { createApp } = require('../dist/main');
+const { Community } = require('../dist/community');
+const { discover } = require('../dist/search');
+const { Repository } = require('../dist/database');
+
+const dir = mkdtempSync(join(tmpdir(), 'gs-regression-'));
+process.env.GS_DB_PATH = join(dir, 'test.sqlite');
+process.env.NODE_ENV = 'test';
+for (const key of ['GS_DEMO_LOGIN', 'GS_AI_BASE_URL', 'GS_AI_MODEL', 'GS_AI_TOKEN', 'GS_AI_PROVIDER'])
+  delete process.env[key];
+for (const id of ['member', 'friend', 'host', 'admin', 'builder'])
+  process.env['GS_' + id.toUpperCase() + '_EMAIL'] = id + '@example.test';
+
+let app, url, c, host, admin, member, builder;
+async function call(path, body, cookie, more = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...more };
+  const res = await fetch(url + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { code: res.status, json: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0] };
+}
+async function login(persona) {
+  const r = await call('/auth/demo', { persona });
+  assert.equal(r.code, 200);
+  assert.equal(r.json.currentUser.id, persona);
+  assert.ok(r.cookie);
+  return r.cookie;
+}
+const eventsOf = (json) => json.events.map((e) => e.heat);
+before(async () => {
+  app = await createApp();
+  await app.listen(0, '127.0.0.1');
+  url = (await app.getUrl()) + '/api';
+  c = app.get(Community);
+  host = await login('host');
+  admin = await login('admin');
+  member = await login('member');
+  builder = await login('builder');
+});
+after(async () => {
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('anonymous state exposes aggregates and opted-in public profiles, without email or privileged personas', async () => {
+  const { json, code } = await call('/state');
+  assert.equal(code, 200);
+  assert.equal(json.currentUser, null);
+  assert.deepEqual(eventsOf(json), [0, 0]);
+  assert.deepEqual(
+    json.people.map((p) => p.id),
+    ['builder', 'friend', 'member'],
+  );
+  assert.ok(!JSON.stringify(json).includes('@'));
+});
+test('API scopes membership, fixed importer, grant and self-owned form', async () => {
+  assert.equal((await call('/events/a/import', { csv: 'x' })).code, 401);
+  for (const bad of [member, admin, builder])
+    assert.equal((await call('/events/a/import', { csv: 'x' }, bad)).code, 403);
+  assert.equal((await call('/events/b/import', { csv: 'x' }, host)).code, 404);
+  assert.equal((await call('/admin/grant', { personId: 'builder' })).code, 401);
+  assert.equal((await call('/admin/grant', { personId: 'builder' }, host)).code, 403);
+  assert.equal((await call('/admin/grant', { personId: 'member' }, admin)).code, 400);
+  assert.equal(
+    (await call('/admin/grant', { personId: 'builder', reason: 'private@example.test' }, admin)).code,
+    400,
+  );
+  assert.equal((await call('/events/b/register', {})).code, 401);
+  assert.equal((await call('/events/b/register', { email: 'builder@example.test' }, member)).code, 403);
+  assert.equal((await call('/events/b/register', { personId: 'builder', score: 55 }, member)).code, 400);
+  assert.equal((await call('/events/b/cancel', { personId: 'builder' }, member)).code, 400);
+  assert.deepEqual(eventsOf((await call('/state')).json), [0, 0]);
+});
+test('invalid origin, host, role injection and revoked cookie are rejected', async () => {
+  assert.equal(
+    (await call('/auth/demo', { persona: 'admin' }, null, { Origin: 'https://elsewhere.example' })).code,
+    403,
+  );
+  const code = await new Promise((resolve, reject) => {
+    get(url + '/state', { headers: { Host: 'elsewhere.example' } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on('error', reject);
+  });
+  assert.equal(code, 403);
+  assert.equal((await call('/auth/demo', { persona: 'member', role: 'admin' })).code, 400);
+  assert.equal((await call('/auth/demo', { persona: 'no-such-person' })).code, 400);
+  const cookie = await login('friend');
+  assert.equal((await call('/auth/logout', {}, cookie)).code, 200);
+  assert.equal((await call('/events/b/register', {}, cookie)).code, 401);
+});
+test('malformed import reports row errors and leaves existing state and guest identities untouched', async () => {
+  const csv = 'name,email,approval_status,checked_in\nGhost,ghost@example.test,approved,true\nBad,bad-email,approved,true';
+  const preview = await call('/events/a/preview', { csv }, host);
+  assert.equal(preview.code, 200);
+  assert.equal(preview.json.summary.errors, 1);
+  assert.equal(preview.json.summary.approved, 1);
+  assert.equal(preview.json.summary.checkedIn, 1);
+  assert.equal(preview.json.summary.cancelled, 0);
+  const malformedApproved = await call('/events/a/preview', {
+    csv: 'name,email,approval_status,checked_in\nBad,bad-email,approved,true',
+  }, host);
+  assert.equal(malformedApproved.json.summary.approved, 0);
+  assert.equal(malformedApproved.json.summary.checkedIn, 0);
+  assert.equal(malformedApproved.json.summary.cancelled, 0);
+  assert.equal((await call('/events/a/import', { csv }, host)).code, 400);
+  assert.equal(c.repo.byEmail('ghost@example.test'), undefined);
+  assert.equal((await call('/events/a/preview', { csv: 'name,n\na,b' }, host)).code, 400);
+});
+test('full scenario: preview, import 2, approve 55, import 57, check in 55.1, form B 55.1 then cancel', async () => {
+  const { json: s } = await call('/events/a/samples', undefined, host);
+  const preview = await call('/events/a/preview', { csv: s.initial }, host);
+  assert.equal(preview.json.projectedHeat, 2);
+  assert.deepEqual(eventsOf((await call('/state')).json), [0, 0]);
+  assert.equal((await call('/events/a/import', { csv: s.initial }, host)).json.state.events[0].heat, 2);
+  const reason = 'Căn cứ minh họa được duyệt cho kịch bản hai CLB.';
+  const grant = await call('/admin/grant', { personId: 'builder', reason }, admin);
+  const approval = grant.json.people.find((x) => x.id === 'builder');
+  assert.equal(approval.reviewReason, reason);
+  assert.ok(!Number.isNaN(Date.parse(approval.reviewedAt)));
+  assert.equal(grant.json.people.find((x) => x.id === 'builder').credential, 'demo');
+  assert.equal((await call('/events/a/import', { csv: s.builder }, host)).json.state.events[0].heat, 57);
+  for (let i = 0; i < 2; i++) {
+    const checked = await call('/events/a/import', { csv: s.checkin }, host);
+    const state = checked.json.state;
+    assert.equal(state.people.find((x) => x.id === 'builder').score, 55.1);
+    assert.deepEqual(eventsOf(state), [57, 0]);
+    assert.equal(state.events[0].checkInCount, 1);
+    if (i) assert.equal(checked.json.summary.ignored, 3);
+  }
+  const repeatGrant = await call('/admin/grant', { personId: 'builder', reason: 'Lý do thứ hai' }, admin);
+  assert.equal(repeatGrant.json.people.find((x) => x.id === 'builder').reviewReason, reason);
+  assert.equal(repeatGrant.json.people.find((x) => x.id === 'builder').reviewedAt, approval.reviewedAt);
+  for (let i = 0; i < 2; i++) {
+    const res = await call('/events/b/register', { email: ' BUILDER@example.test ' }, builder);
+    assert.deepEqual(eventsOf(res.json), [57, 55.1]);
+    assert.equal(res.json.events[1].registrationCount, 1);
+  }
+  for (let i = 0; i < 2; i++)
+    assert.deepEqual(eventsOf((await call('/events/b/cancel', {}, builder)).json), [57, 0]);
+  const p = c.repo.person('builder');
+  assert.equal(p.base + p.bonus, 551);
+});
+test('private imported guests stay private, pending rows are cold, cancellation uses the frozen weight and stale rows cannot resurrect them', async () => {
+  const row = (status, date, checked = false) =>
+    'Name,Email Address,Approval Status,Checked In,Updated At\n"Private, guest",private@example.test,' +
+    status +
+    ',' +
+    checked +
+    ',' +
+    date;
+  const apply = async (status, date, checked = false) =>
+    (await call('/events/a/import', { csv: row(status, date, checked) }, host)).json;
+  const baseline = (await call('/state')).json.events[0].heat;
+  assert.equal((await apply('waitlist', '2026-01-01')).state.events[0].heat, baseline);
+  assert.equal((await apply('approved', '2026-01-02', true)).state.events[0].heat, baseline + 1);
+  assert.equal((await apply('declined', '2026-01-04')).state.events[0].heat, baseline);
+  const stale = await apply('approved', '2026-01-03');
+  assert.equal(stale.rows[0].action, 'stale');
+  assert.equal(stale.state.events[0].heat, baseline);
+  assert.equal((await apply('approved', '2026-01-05')).state.events[0].heat, baseline + 1.1);
+  const publicJson = JSON.stringify((await call('/state')).json);
+  assert.ok(!publicJson.includes('Private, guest'));
+  assert.ok(!publicJson.includes('private@example.test'));
+});
+test('undated Luma duplicate ticket rows count one person and one attendance credit', async () => {
+  const head = 'Name,Email,Approval Status,Checked In\n';
+  const raw = 'D,group@example.test,approved,false\nD,group@example.test,approved,true';
+  const imported = (await call('/events/a/import', { csv: '\ufeff' + head + raw }, host)).json;
+  assert.equal(imported.rows.length, 2);
+  const id = c.repo.byEmail('group@example.test').id;
+  assert.equal(c.repo.person(id).bonus, 1);
+  assert.equal(c.repo.registration('a', id).weight, 10);
+  await call('/events/a/import', { csv: head + 'D,group@example.test,declined,false' }, host);
+  const replay = await call('/events/a/import', { csv: head + 'D,group@example.test,approved,true' }, host);
+  assert.equal(replay.json.rows[0].action, 'stale');
+  assert.equal(c.repo.registration('a', id).status, 'cancelled');
+});
+test('fraction caps at nine tenths, repeated attendance cannot pay twice, reopening the file retains snapshots', () => {
+  for (let i = 0; i < 12; i++) c.creditAttendance('synthetic-test-' + i, 'member');
+  c.creditAttendance('synthetic-test-0', 'member');
+  assert.equal(c.repo.person('member').bonus, 9);
+  const db = new Repository(process.env.GS_DB_PATH);
+  try {
+    assert.equal(db.person('member').bonus, 9);
+    assert.equal(db.registration('a', 'member').weight, 10);
+    assert.equal(db.one('SELECT reviewer FROM reviews WHERE person=?', 'builder').reviewer, 'admin');
+  } finally {
+    db.db.close();
+  }
+});
+test('devnet promotion fails closed before a valid trusted proof; demo is explicitly labeled', async () => {
+  assert.equal((await call('/admin/verify', { personId: 'builder', proofAddress: 'bad' }, admin)).code, 400);
+  assert.equal(
+    (await call('/admin/verify', { personId: 'builder', proofAddress: '1'.repeat(32) }, member)).code,
+    403,
+  );
+  assert.equal(
+    (await call('/admin/verify', { personId: 'builder', proofAddress: '1'.repeat(32) }, admin)).code,
+    422,
+  );
+  assert.equal(c.repo.person('builder').credential, 'demo');
+});
+test('wallet link verifies the exact signed nonce in the issuing member session and rejects reuse', async () => {
+  const key = generateKeyPairSync('ed25519'),
+    other = generateKeyPairSync('ed25519');
+  const addressOf = (k) => bs58.encode(k.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32));
+  const walletAddress = addressOf(key);
+  const challenge = (cookie, address = walletAddress) =>
+    call('/wallet/challenge', { walletAddress: address }, cookie);
+  const submit = (cookie, signature) => call('/wallet/verify', { walletAddress, signature }, cookie);
+  assert.equal((await challenge(undefined)).code, 401);
+  assert.equal((await challenge(host)).code, 403);
+  assert.equal((await challenge(builder, 'invalid')).code, 400);
+  const first = await challenge(builder);
+  assert.equal(first.code, 200);
+  assert.ok(first.json.message.includes(walletAddress));
+  const signatureFor = (message, k = key) =>
+    sign(null, Buffer.from(message), k.privateKey).toString('base64');
+  const replacement = await challenge(builder);
+  assert.notEqual(first.json.message, replacement.json.message);
+  assert.equal((await submit(builder, signatureFor(first.json.message))).code, 403);
+  const signature = signatureFor(replacement.json.message);
+  assert.equal((await submit(member, signature)).code, 400);
+  assert.equal((await submit(builder, signatureFor(replacement.json.message, other))).code, 403);
+  const accepted = await submit(builder, signature);
+  assert.equal(accepted.json.currentUser.walletAddress, walletAddress);
+  assert.equal(accepted.json.currentUser.credential, 'demo');
+  assert.equal((await submit(builder, signature)).code, 400);
+  assert.equal((await challenge(member)).code, 409);
+  assert.equal((await challenge(builder, addressOf(other))).code, 409);
+  const expires = await challenge(member, addressOf(other));
+  c.repo.run('UPDATE wallet_challenges SET expires=0 WHERE address=?', addressOf(other));
+  assert.equal(
+    (
+      await call(
+        '/wallet/verify',
+        { walletAddress: addressOf(other), signature: signatureFor(expires.json.message, other) },
+        member,
+      )
+    ).code,
+    400,
+  );
+  assert.equal(c.repo.wallet('member'), null);
+});
+test('SAS integration passes the linked wallet and only promotes after verifier success (fixture)', async () => {
+  const verifier = require('../dist/devnet'),
+    original = verifier.verifyDevnet;
+  const proofAddress = bs58.encode(Buffer.alloc(32, 7)),
+    boundWallet = c.repo.wallet('builder');
+  const payload = { personId: 'builder', proofAddress };
+  let args;
+  try {
+    verifier.verifyDevnet = async () => {
+      throw Error('Chứng nhận thử không hợp lệ.');
+    };
+    assert.equal((await call('/admin/verify', payload, admin)).code, 422);
+    assert.equal(c.repo.person('builder').credential, 'demo');
+    verifier.verifyDevnet = async (...values) => {
+      args = values;
+    };
+    const result = await call('/admin/verify', payload, admin);
+    assert.deepEqual(args, ['builder', proofAddress, boundWallet]);
+    const p = result.json.people.find((x) => x.id === 'builder');
+    assert.equal(p.credential, 'devnet');
+    assert.equal(p.score, 55.1);
+    assert.equal(p.proofAddress, proofAddress);
+    const duplicate = await call('/admin/grant', { personId: 'builder' }, admin);
+    assert.equal(duplicate.json.people.find((x) => x.id === 'builder').credential, 'devnet');
+  } finally {
+    verifier.verifyDevnet = original;
+  }
+});
+test('local grounded discovery handles beginner workshop, unmatched city, and attendee visibility', async () => {
+  const r = await call('/search', { query: 'Workshop Solana cho người mới ở Đà Nẵng' });
+  assert.equal(r.code, 200);
+  assert.equal(r.json.mode, 'local');
+  assert.deepEqual(
+    r.json.events.map((x) => x.id),
+    ['b'],
+  );
+  assert.ok(r.json.answer.includes('Đà Nẵng'));
+  assert.equal((await call('/search', { query: 'workshop ở Hà Nội' })).json.events.length, 0);
+  assert.deepEqual(
+    (await call('/search', { query: 'An đăng ký ở đâu?' })).json.events.map((x) => x.id),
+    ['a'],
+  );
+  assert.equal((await call('/search', { query: ' ' })).code, 400);
+});
+test('calendar search uses Vietnam-local dates, explicit date ranges, and relative week/weekend', async () => {
+  const reference = new Date('2026-11-28T17:15:00Z'); // Sunday 00:15 in Da Nang
+  const ids = async (query) => (await discover(query, c.state(), reference)).events.map((x) => x.id);
+  assert.deepEqual(await ids('Sự kiện cuối tuần này'), []);
+  assert.deepEqual(await ids('Sự kiện cuối tuần sau'), ['a']);
+  assert.deepEqual(await ids('Từ ngày 06/12 đến 13/12'), ['b']);
+  assert.deepEqual(await ids('Ngày 2026-12-05'), ['a']);
+  assert.deepEqual(await ids('Tháng 11'), []);
+});
+test('model ranks only supplied public evidence; invalid IDs trigger local fallback', async () => {
+  let payload,
+    path,
+    good = true;
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (chunk) => (raw += chunk));
+    req.on('end', () => {
+      payload = JSON.parse(raw);
+      path = req.url;
+      res.setHeader('Content-Type', 'application/json');
+      const message = { content: JSON.stringify({ events: [good ? 'b' : 'fake'], people: [] }) };
+      res.end(JSON.stringify(path === '/api/chat' ? { message } : { choices: [{ message }] }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  process.env.GS_AI_BASE_URL = 'http://127.0.0.1:' + server.address().port + '/v1';
+  process.env.GS_AI_MODEL = 'fixture';
+  try {
+    const r = await discover('Sự kiện Solana', c.state());
+    assert.equal(r.mode, 'llm');
+    assert.equal(r.events[0].id, 'b');
+    assert.equal(path, '/v1/chat/completions');
+    assert.ok(!JSON.stringify(payload).includes('@example.test'));
+    good = false;
+    assert.equal((await discover('Workshop', c.state())).mode, 'local');
+    good = true;
+    process.env.GS_AI_PROVIDER = 'ollama';
+    assert.equal((await discover('Workshop', c.state())).mode, 'llm');
+    assert.equal(path, '/api/chat');
+    assert.equal(payload.think, false);
+  } finally {
+    delete process.env.GS_AI_BASE_URL;
+    delete process.env.GS_AI_MODEL;
+    delete process.env.GS_AI_PROVIDER;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

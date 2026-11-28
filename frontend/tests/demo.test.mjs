@@ -1,0 +1,156 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {createServer as createTcpServer} from 'node:net'
+import {createRequire} from 'node:module'
+import {generateKeyPairSync, sign} from 'node:crypto'
+import {existsSync} from 'node:fs'
+import {mkdir} from 'node:fs/promises'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {setTimeout as delay} from 'node:timers/promises'
+import {chromium} from 'playwright-core'
+import {createServer} from 'vite'
+
+const root=fileURLToPath(new URL('../../',import.meta.url))
+const backend=path.join(root,'backend')
+const backendRequire=createRequire(path.join(backend,'package.json'))
+async function freePort() {
+  const socket=createTcpServer()
+  await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve))
+  const port=socket.address().port
+  await new Promise(resolve=>socket.close(resolve))
+  return port
+}
+
+test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation use isolated real API', {timeout:120000}, async t=>{
+  const apiPort=await freePort()
+  const frontendPort=await freePort()
+  const apiUrl='http://127.0.0.1:'+apiPort
+  const frontendUrl='http://127.0.0.1:'+frontendPort
+  const apiProc=spawn(process.execPath,['dist/main.js'],{cwd:backend,windowsHide:true,stdio:'ignore',
+    env:{...process.env,NODE_ENV:'test',PORT:String(apiPort),GS_DB_PATH:':memory:',GS_DEMO_LOGIN:'on',
+      GS_FRONTEND_PORT:String(frontendPort),GS_AI_BASE_URL:'',GS_AI_MODEL:'',GS_BUILDER_EMAIL:'builder@example.test',
+      GS_MEMBER_EMAIL:'linh@example.test',GS_FRIEND_EMAIL:'friend@example.test',GS_HOST_EMAIL:'host@example.test',GS_ADMIN_EMAIL:'admin@example.test'}})
+  t.after(()=>apiProc.kill())
+  let ready=false
+  for(let i=0;i<100&&!ready;i++){
+    if(apiProc.exitCode!==null)throw Error('Test API failed to start. Build the backend before running this browser test.')
+    ready=await fetch(apiUrl+'/api/health').then(r=>r.ok).catch(()=>false)
+    if(!ready)await delay(70)
+  }
+  assert.ok(ready,'test API started')
+  const vite=await createServer({root:path.join(root,'frontend'),server:{port:frontendPort,proxy:{'/api':{target:apiUrl}}},logLevel:'error',define:{'import.meta.env.VITE_LUMA_EVENT_URL':JSON.stringify('https://lu.ma/test-gathersignal')}})
+  await vite.listen()
+  t.after(()=>vite.close())
+
+  const executablePath=[process.env.CHROME_PATH,chromium.executablePath(),'C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/chromium','/usr/bin/google-chrome'].find(p=>p&&existsSync(p))
+  assert.ok(executablePath,'Install Chrome or set CHROME_PATH to a local Chromium executable.')
+  const browser=await chromium.launch({executablePath,headless:true})
+  t.after(()=>browser.close())
+  const page=await browser.newPage({viewport:{width:1440,height:960},colorScheme:'light',locale:'vi-VN'})
+  page.setDefaultTimeout(6000)
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  const dir=process.env.GS_QA_OUTPUT
+  const shot=async(name)=>{if(dir){await mkdir(dir,{recursive:true});await page.screenshot({path:path.join(dir,name+'.png')})}}
+  await page.goto(frontendUrl)
+  await page.getByRole('button',{name:'Xem Solana Build Day',exact:true}).waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  await shot('calendar-desktop-light')
+  assert.equal(await page.locator('.row-numbers b').allTextContents().then(x=>x.join(',')),'0,0')
+  const close=()=>page.getByRole('button',{name:'Đóng',exact:true}).click()
+  const persona=async(name)=>{
+    await page.locator('.identity').click()
+    await page.getByRole('dialog').getByRole('button',{name}).click()
+    await page.locator('dialog').waitFor({state:'hidden'})
+  }
+  const profile=async()=>{
+    await page.getByRole('navigation').getByRole('button',{name:'Thành viên'}).click()
+    await page.locator('.person-card').filter({hasText:/^AAn/}).click()
+    await page.getByRole('heading',{name:'An',exact:true}).waitFor()
+  }
+  const calendar=()=>page.getByRole('navigation').getByRole('button',{name:'Khám phá'}).click()
+  const openA=()=>page.getByRole('button',{name:'Xem Solana Build Day',exact:true}).click()
+  const openB=()=>page.locator('.event-row').filter({hasText:'Solana Workshop'}).click()
+  const heat=async n=>{assert.equal(await page.locator('.metrics strong').first().textContent(),n)}
+  const importSample=async(kind,score)=>{
+    await page.getByLabel('Bản mẫu').selectOption(kind)
+    await page.getByRole('button',{name:'Xem trước CSV',exact:true}).click()
+    await page.getByRole('heading',{name:'Bản xem trước · '+score+' điểm hot sau khi nhập'}).waitFor()
+    await page.getByRole('button',{name:'Xác nhận nhập CSV'}).click()
+    await page.getByText('Đã cập nhật danh sách khách.',{exact:true}).waitFor()
+    await heat(score)
+  }
+  await openA()
+  assert.equal(await page.getByRole('link',{name:'Mở trang Luma'}).getAttribute('href'),'https://lu.ma/test-gathersignal')
+  assert.equal(await page.getByRole('heading',{name:'Nhập khách từ Luma'}).count(),0)
+  await close()
+  await persona(/Host CLB A/)
+  await openA()
+  await importSample('initial','2')
+  await close()
+  await persona(/Admin GatherSignal/)
+  await profile()
+  const reason='Các cộng đồng độc lập xác nhận đóng góp Solana của An.'
+  await page.getByLabel('Căn cứ xét duyệt công khai').fill(reason)
+  await page.getByRole('button',{name:'Duyệt mốc demo 55'}).click()
+  await page.getByText(reason,{exact:true}).waitFor()
+  assert.equal(await page.locator('.score-box strong').textContent(),'55')
+  await close()
+  await persona(/Host CLB A/)
+  await calendar()
+  await openA()
+  await importSample('builder','57')
+  await importSample('checkin','57')
+  await importSample('checkin','57')
+  await close()
+  await persona(/An Builder/)
+  await profile()
+  assert.equal(await page.locator('.score-box strong').textContent(),'55,1')
+  await page.getByText(/trình duyệt có ví Solana/).waitFor()
+  await close()
+
+  // The browser fixture exposes Phantom's signing surface with a fresh ephemeral Ed25519 key.
+  const pair=generateKeyPairSync('ed25519')
+  const address=backendRequire('bs58').default.encode(pair.publicKey.export({type:'spki',format:'der'}).subarray(-32))
+  await page.exposeFunction('signTestChallenge',text=>Array.from(sign(null,Buffer.from(text),pair.privateKey)))
+  await page.evaluate(address=>{
+    window.phantom={solana:{connect:async()=>({publicKey:{toString:()=>address}}),
+      signMessage:async bytes=>({signature:Uint8Array.from(await window.signTestChallenge(new TextDecoder().decode(bytes)))})}}
+  },address)
+  await profile()
+  await page.getByRole('button',{name:'Kết nối và ký bằng ví'}).click()
+  await page.getByText('Đã xác minh quyền sở hữu ví',{exact:true}).waitFor()
+  assert.equal(await page.locator('.wallet-address').textContent(),address)
+  await close()
+  await calendar()
+  await openB()
+  await page.getByRole('button',{name:'Xác nhận đăng ký'}).click()
+  await page.getByRole('button',{name:'Hủy đăng ký'}).waitFor()
+  await heat('55,1')
+  await page.getByRole('button',{name:'Hủy đăng ký'}).click()
+  await page.getByRole('button',{name:'Xác nhận hủy'}).click()
+  await page.getByRole('button',{name:'Xác nhận đăng ký'}).waitFor()
+  await heat('0')
+  await close()
+  await page.locator('.search-promo').click()
+  await page.getByRole('button',{name:'Workshop Solana cho người mới ở Đà Nẵng'}).click()
+  await page.locator('.results .choice').first().click()
+  await page.getByRole('heading',{name:'Solana Workshop'}).waitFor()
+  await page.getByRole('button',{name:'Quay lại'}).click()
+  assert.equal(await page.locator('.results .choice').first().textContent().then(x=>x.includes('Solana Workshop')),true)
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-return')),'event-b')
+  await close()
+  await page.setViewportSize({width:360,height:800})
+  await page.emulateMedia({colorScheme:'dark'})
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark')
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
+  await shot('calendar-mobile-dark')
+  await page.getByLabel('Giao diện',{exact:true}).selectOption('light')
+  await page.reload()
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='light')
+  await page.locator('.event-row').first().waitFor()
+  assert.equal(await page.locator('.row-numbers b').allTextContents().then(x=>x.join(',')),'57,0')
+  assert.deepEqual(errors,[])
+})

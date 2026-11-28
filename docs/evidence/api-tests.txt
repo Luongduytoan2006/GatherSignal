@@ -1,0 +1,30 @@
+
+> gathersignal-backend@0.1.0 test
+> npm run build && node --test tests/*.test.cjs
+
+
+> gathersignal-backend@0.1.0 build
+> tsc -p tsconfig.json
+
+✔ anonymous state exposes aggregates and opted-in public profiles, without email or privileged personas (84.8766ms)
+✔ API scopes membership, fixed importer, grant and self-owned form (22.3654ms)
+✔ invalid origin, host, role injection and revoked cookie are rejected (11.8519ms)
+✔ malformed import reports row errors and leaves existing state and guest identities untouched (9.6811ms)
+✔ full scenario: preview, import 2, approve 55, import 57, check in 55.1, form B 55.1 then cancel (21.1519ms)
+✔ private imported guests stay private, pending rows are cold, cancellation uses the frozen weight and stale rows cannot resurrect them (12.5345ms)
+✔ undated Luma duplicate ticket rows count one person and one attendance credit (6.7671ms)
+✔ fraction caps at nine tenths, repeated attendance cannot pay twice, reopening the file retains snapshots (9.6195ms)
+✔ devnet promotion fails closed before a valid trusted proof; demo is explicitly labeled (10.0656ms)
+✔ wallet link verifies the exact signed nonce in the issuing member session and rejects reuse (30.5655ms)
+✔ SAS integration passes the linked wallet and only promotes after verifier success (fixture) (4.9585ms)
+✔ local grounded discovery handles beginner workshop, unmatched city, and attendee visibility (6.7197ms)
+✔ calendar search uses Vietnam-local dates, explicit date ranges, and relative week/weekend (1.6385ms)
+✔ model ranks only supplied public evidence; invalid IDs trigger local fallback (7.4633ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 880.5761

@@ -1,0 +1,5 @@
+PASS A initial heat 2
+PASS A builder heat 57
+PASS A checkin heat 57
+PASS A checkin heat 57
+PASS B joins with frozen 55.1, duplicate stays 55.1, cancel returns heat to 0 while A stays 57.

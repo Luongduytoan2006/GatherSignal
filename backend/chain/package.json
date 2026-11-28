@@ -1,0 +1,14 @@
+{
+  "name": "gathersignal-attestations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "issue": "node --env-file-if-exists=../.env.local issue.mjs",
+    "test": "node --test verification.test.mjs"
+  },
+  "dependencies": {
+    "@solana/attestation": "2.1.0",
+    "@solana/kit": "^8.3.0"
+  }
+}

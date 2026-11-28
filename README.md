@@ -106,6 +106,6 @@ npm --prefix backend/chain test
 
 ## Tài liệu trình bày
 
-- [Pitch PDF tiếng Việt · 8 slide ngang](docs/GatherSignal-Pitch-MVP.pdf) kể luồng hai sự kiện từ hot 0 đến lần check-in của An.
+- [Pitch PDF tiếng Việt · 17 slide ngang](docs/GatherSignal-Pitch-MVP.pdf) gồm 8 trang pitch và 9 trang demo có ảnh thao tác. Bắt đầu trình diễn ở trang 9, từ nhập CSV Luma đến check-in, đăng ký qua form, hủy chỗ và tìm sự kiện.
 - [Bộ 9 ảnh giao diện](docs/evidence/showcase/README.md) cho thấy lịch showcase, người đóng góp, điểm cá nhân và màn xác minh ví.
 - [Kiến trúc](docs/architecture.md), [hướng dẫn demo](docs/runbook.md) và [nhật ký QA](docs/qa.md) dùng khi bàn giao hoặc chuẩn bị trình diễn.

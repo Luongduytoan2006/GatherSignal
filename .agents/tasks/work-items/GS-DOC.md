@@ -26,3 +26,6 @@ Chỉ dùng dữ liệu seed trong deck. Kiểm tra tài liệu và artifact đ�
 - 2026-11-28 · in-progress → review · Đã viết README, runbook và kiến trúc. Đã render 8 slide ngang, xem toàn bộ trang và đối chiếu số liệu trích xuất. Chờ reviewer và kết quả tích hợp để khóa hướng dẫn chạy.
 
 - 2026-11-28 · review → done (localhost) · Điều phối đối chiếu bằng chứng tại [QA](../../../docs/qa.md). Phát hành giao dịch devnet thực tế theo dõi riêng.
+
+- Mở lại phần demo · Bổ sung ảnh thao tác trên dữ liệu cô lập, kiểm tra số điểm qua Chrome, render lại toàn bộ PDF và cập nhật liên kết README.
+- Hoàn thành phần demo · Chạy lại E2E Chrome trên SQLite cô lập, kiểm tra 2 → 57, An 55,1 và B về 0 sau hủy. Ảnh từ luồng này được đưa vào trang 9–17. So khớp văn bản 8 trang đầu, render đủ 17 trang ngang và xem lại 9 trang mới. Ví ký bằng khóa tạm và tìm kiếm ở chế độ cục bộ.

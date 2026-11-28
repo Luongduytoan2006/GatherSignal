@@ -33,3 +33,7 @@ Kiểm tra trên Chrome với desktop 1440 px và mobile 360 px. Giao diện sá
 Devnet trả dữ liệu chương trình SAS. Ví cấp thử nghiệm có số dư 0, RPC faucet trả HTTP 410 và bước gửi thật bị từ chối khi kiểm tra phí. Vì vậy chưa có giao dịch phát hành công khai của dự án; đường chạy tiếp nằm trong [hướng dẫn devnet](solana.md). Việc nhập CSV thật cần tệp của host, cùng các email đã đối chiếu. Những tài khoản trong kịch bản mặc định dùng phiên demo localhost.
 
 Log chạy lại ở [API](evidence/api-tests.txt), [build FE](evidence/frontend-build.txt), [Chrome E2E](evidence/browser-tests.txt), [luồng điểm](evidence/score-flow.txt), [Solana](evidence/chain-tests.txt) và [UX](evidence/ux-review.md).
+
+## Pitch cập nhật · 17 trang
+
+Đã render PDF 17 trang ngang 960 × 540 pt. Văn bản trang 1–8 khớp bản pitch ban đầu. Trang 9–17 có ảnh chụp từ Chrome dùng SQLite tạm, ghi rõ vai trò, thao tác và kết quả. Luồng kiểm thử đạt với Build Day 2 rồi 57, An 55,1 và Workshop B từ 55,1 về 0.

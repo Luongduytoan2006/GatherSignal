@@ -344,3 +344,69 @@ test('model ranks only supplied public evidence; invalid IDs trigger local fallb
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('catalog persists metadata, orders cards, and scopes form and Luma actions to the selected event', async () => {
+  c.repo.run(
+    "INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?)",
+    'city-form', 'Rust Clinic', 'form', '2026-11-01', 'TP. Hồ Chí Minh', 'Advanced',
+    'Test Club', '["Rust","Workshop"]', 'Synthetic event',
+  );
+  c.repo.run(
+    "INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?)",
+    'city-luma', 'Du lịch dữ liệu', 'luma', '2026-11-01', 'Huế', 'Beginner',
+    'Test Club', '["Data"]', 'Synthetic event',
+  );
+  const state = (await call('/state')).json;
+  assert.deepEqual(state.events.map((event) => event.id), ['city-form', 'city-luma', 'a', 'b']);
+  assert.deepEqual(state.events[0].topics, ['Rust', 'Workshop']);
+  const aHeat = state.events.find((event) => event.id === 'a').heat;
+  const bRegistration = c.repo.registration('b', 'builder');
+  const score = state.people.find((p) => p.id === 'builder').score;
+  for (let i = 0; i < 2; i++) {
+    const registered = await call('/events/city-form/register', {}, builder);
+    assert.equal(registered.code, 200);
+    assert.equal(registered.json.events[0].heat, score);
+    assert.equal(registered.json.events[0].registrationCount, 1);
+  }
+  for (const id of ['unknown', 'city-luma', 'a']) {
+    for (const action of ['register', 'cancel']) {
+      assert.equal((await call('/events/' + id + '/' + action, {}, builder)).code, 404);
+    }
+  }
+  const csv = 'Name,Email,Approval Status\nNew,new@example.test,approved';
+  for (const id of ['unknown', 'city-form', 'city-luma']) {
+    for (const action of ['preview', 'import']) {
+      assert.equal((await call('/events/' + id + '/' + action, { csv }, host)).code, 404);
+    }
+    assert.equal((await call('/events/' + id + '/samples', undefined, host)).code, 404);
+  }
+  assert.equal((await call('/events/a/preview', { csv }, host)).json.projectedHeat, aHeat + 1);
+  assert.equal(c.repo.byEmail('new@example.test'), undefined);
+  assert.equal((await call('/events/city-form/cancel', {}, member)).json.events[0].heat, score);
+  for (let i = 0; i < 2; i++)
+    assert.equal((await call('/events/city-form/cancel', {}, builder)).json.events[0].heat, 0);
+  assert.deepEqual(c.repo.registration('b', 'builder'), bRegistration);
+  assert.equal(c.repo.registration('city-luma', 'builder'), undefined);
+  assert.equal(c.repo.registration('unknown', 'builder'), undefined);
+  assert.equal((await call('/state')).json.events.find((event) => event.id === 'a').heat, aHeat);
+  c.repo.run("UPDATE events SET title='Saved workshop' WHERE id='b'");
+  const reopened = new Repository(process.env.GS_DB_PATH);
+  try {
+    assert.equal(reopened.events().find((event) => event.id === 'b').title, 'Saved workshop');
+    assert.equal(reopened.events().length, 4);
+  } finally {
+    reopened.db.close();
+  }
+  for (const city of ['TP. Hồ Chí Minh', 'Sài Gòn', 'TPHCM']) {
+    const result = (await call('/search', { query: 'Workshop Rust nâng cao ở ' + city })).json;
+    assert.deepEqual(result.events.map((event) => event.id), ['city-form']);
+    assert.match(result.events[0].reason, /Nâng cao/);
+  }
+  assert.deepEqual((await call('/search', { query: 'Workshop Rust ở Huế' })).json.events, []);
+  assert.deepEqual((await call('/search', { query: 'Data ở Huế' })).json.events.map((e) => e.id), ['city-luma']);
+  c.repo.run("INSERT INTO people(id,name,email,public_name) VALUES('guest-test','Hoài An','guest@example.test',1)");
+  c.repo.run("INSERT INTO registrations(event,person,status,weight) VALUES('city-form','guest-test','approved',10)");
+  const named = (await call('/search', { query: 'Hoài An đăng ký sự kiện nào?' })).json;
+  assert.deepEqual(named.events.map((e) => e.id), ['city-form']);
+  assert.deepEqual(named.people.map((p) => p.id), ['guest-test']);
+});

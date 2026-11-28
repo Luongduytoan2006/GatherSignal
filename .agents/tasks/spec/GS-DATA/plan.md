@@ -1,0 +1,1 @@
+Catalog SQLite → state API → lịch và chi tiết; quyền nhập CSV chỉ cho A. Form đọc event ID. Dữ liệu mẫu độc lập và thêm một lần; kiểm tra idempotence và chụp giao diện local.

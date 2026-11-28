@@ -11,6 +11,15 @@ $env:GS_DB_PATH = Join-Path ([IO.Path]::GetTempPath()) ("gathersignal-demo-" + [
 npm --prefix backend run dev
 ```
 
+## Bộ dữ liệu cho phần giới thiệu
+Để nạp bộ minh họa vào một SQLite đã được backend khởi tạo, chạy từ thư mục gốc:
+
+```powershell
+node backend/scripts/seed-showcase.cjs backend/data/gathersignal.sqlite
+```
+
+Lần đầu thêm 14 sự kiện, 45 người và lịch sử đăng ký, check-in. Lần sau giữ nguyên các bản ghi. Dữ liệu là giả lập, các xét mốc trong bộ này có nguồn demo. Để diễn lại kịch bản hot từ 0 bên dưới, dùng đường dẫn database mới như ở trên.
+
 ## Kịch bản
 
 | Bước | Thao tác | Kết quả cần thấy |

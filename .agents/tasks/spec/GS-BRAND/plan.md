@@ -1,0 +1,2 @@
+# GS-BRAND
+Mẫu vé acrylic hồng trên nền trắng là hình chính cho lịch Build Day và poster dọc; thẻ hồ sơ dùng cùng hình với số điểm chồng lên vùng ít chi tiết. Dùng Inter cho tiếng Việt. Nhãn nguồn gồm Luma/Form CLB; tích xác minh devnet xuất hiện theo credential từ API. Thêm giải thích SQLite cạnh nguồn điểm. Kiểm tra sáng/tối, 360/390/1440, build, Chrome E2E và trạng thái lưu dữ liệu. Art chiến dịch tái sử dụng từ một tệp WebP; source HTML có thể đổi nội dung, bản PNG dùng trực tiếp.

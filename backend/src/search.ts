@@ -12,6 +12,33 @@ const clean = (s: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 type Match = { id: string; reason: string };
+const cityAliases: Record<string, string> = {
+  hanoi: 'ha noi', 'sai gon': 'ho chi minh', 'tp ho chi minh': 'ho chi minh', tphcm: 'ho chi minh',
+};
+const cityKey = (city: string) => cityAliases[clean(city)] || clean(city);
+const levelLabels: Record<string, string> = {
+  Beginner: 'Người mới', Intermediate: 'Trung cấp', Advanced: 'Nâng cao',
+};
+function searchTerms(input: string, state: State) {
+  const tokens = input.toLocaleLowerCase('vi').normalize('NFC').match(/[\p{L}\p{N}]+/gu) || [];
+  const terms = tokens.map(clean);
+  const cityNames = new Set([
+    ...state.events.map((event) => clean(event.city)),
+    'ha noi', 'ho chi minh', 'hue', 'singapore', ...Object.keys(cityAliases),
+  ]);
+  const phrases = [...cityNames].filter(Boolean).map((name) => name.split(' '))
+    .sort((a, b) => b.length - a.length);
+  const cities = new Set<string>();
+  const otherTerms: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const city = phrases.find((phrase) => phrase.every((word, j) => terms[i + j] === word));
+    if (city) {
+      cities.add(cityKey(city.join(' ')));
+      i += city.length - 1;
+    } else otherTerms.push(tokens[i]);
+  }
+  return { cities, nameQuery: ' ' + otherTerms.join(' ') + ' ' };
+}
 function reorder<T extends Match>(items: T[], ids: unknown): T[] {
   if (!Array.isArray(ids)) return items;
   const byId = new Map(items.map((x) => [x.id, x]));
@@ -31,16 +58,25 @@ export async function discover(input: unknown, state: State, now = new Date()) {
     throw new BadRequestException('Câu hỏi phải dài từ 1 đến 500 ký tự.');
   const query = clean(input),
     words = new Set(query.split(' '));
-  const inputNames = input
-    .toLocaleLowerCase('vi')
-    .normalize('NFC')
-    .split(/[^\p{L}\p{N}]+/u);
-  const names = state.people.filter((p) =>
-    inputNames.includes(p.name.toLocaleLowerCase('vi').normalize('NFC')),
-  );
-  const beginner = /beginner|nguoi moi|nhap mon|co ban/.test(query);
+  const { cities, nameQuery } = searchTerms(input, state);
+  const publicName = (name: string) => ' ' + name.toLocaleLowerCase('vi').normalize('NFC') + ' ';
+  const allNames = [...new Set(state.people.map((p) => publicName(p.name)))].sort((a, b) => b.length - a.length);
+  let remaining = nameQuery;
+  const named = new Set(allNames.filter((name) => {
+    if (!remaining.includes(name)) return false;
+    remaining = remaining.replaceAll(name, ' ');
+    return true;
+  }));
+  const names = state.people.filter((p) => named.has(publicName(p.name)));
+  const levels = Object.entries(levelLabels)
+    .filter(([level, label]) => query.includes(clean(label)) || words.has(clean(level)))
+    .map(([level]) => level);
+  if (/nhap mon|co ban/.test(query)) levels.push('Beginner');
   const workshop = words.has('workshop');
-  const otherCity = /ha noi|ho chi minh|sai gon|hanoi|hue|singapore/.test(query);
+  const catalogTopics = new Set(state.events.flatMap((event) => event.topics.map(clean)));
+  const topics = [...catalogTopics].filter((topic) =>
+    topic !== 'builder' && topic !== 'workshop' && (' ' + query + ' ').includes(' ' + topic + ' '),
+  );
   const weekend = /cuoi tuan|weekend/.test(query);
   const localToday = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
   const start = new Date(localToday + 'T00:00:00Z');
@@ -63,10 +99,13 @@ export async function discover(input: unknown, state: State, now = new Date()) {
   let events = state.events
     .filter((e) => {
       const day = new Date(e.date + 'T00:00:00Z');
+      const tags = e.topics.map(clean);
+      const title = ' ' + clean(e.title) + ' ';
       return (
-        !otherCity &&
-        (!beginner || e.level === 'Beginner') &&
-        (!workshop || e.topics.includes('Workshop')) &&
+        (!cities.size || cities.has(cityKey(e.city))) &&
+        (!levels.length || levels.includes(e.level)) &&
+        (!workshop || tags.includes('workshop') || title.includes(' workshop ')) &&
+        topics.every((topic) => tags.includes(topic) || title.includes(' ' + topic + ' ')) &&
         (!weekend || [0, 6].includes(day.getUTCDay())) &&
         (!dateBounds.length || (e.date >= dateBounds[0] && e.date <= dateBounds[dateBounds.length - 1])) &&
         (!month || day.getUTCMonth() + 1 === Number(month)) &&
@@ -80,7 +119,7 @@ export async function discover(input: unknown, state: State, now = new Date()) {
       id: e.id,
       title: e.title,
       reason:
-        `${e.city} · ${e.date} · ${e.level === 'Beginner' ? 'Người mới' : 'Trung cấp'} · ${e.heat} điểm hot` +
+        `${e.city} · ${e.date} · ${levelLabels[e.level] || e.level} · ${e.heat} điểm hot` +
         (e.registrations.length ? ' · Đã đăng ký: ' + e.registrations.map((r) => r.name).join(', ') : ''),
     }));
   const matchingPeople = new Set(

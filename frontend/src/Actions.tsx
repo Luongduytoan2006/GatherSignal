@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, BadgeCheck, FileUp, Fingerprint, ScanSearch, Search, ShieldCheck, TrendingUp, UserRound, Wallet } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BadgeCheck, FileUp, Fingerprint, ScanSearch, Search, Shield, ShieldCheck, Database, TrendingUp, UserRound, Wallet } from 'lucide-react'
 import WalletPanel from './Wallet'
 import { api, initials, number, roleName, type ImportResult, type Person, type Persona, type SearchResult, type State } from './api'
 
@@ -58,12 +58,31 @@ export function Profile({person,state,busy,run,refresh,notify}:ActionProps&{pers
   const [proof,setProof]=useState('')
   const [reason,setReason]=useState('')
   const status=person.credential==='devnet'?'Đã xác minh trên devnet':person.credential==='demo'?'Mốc demo do admin duyệt':'Chưa có chứng nhận'
+  const CredentialIcon=person.credential==='devnet'?ShieldCheck:Shield
   const proofAddress=person.proofAddress
   const grant=()=>run(async()=>{await api('/admin/grant',{personId:person.id,reason:reason.trim()});await refresh();notify('Đã duyệt mốc 55 cho '+person.name+'.')})
   const verify=(e:FormEvent)=>{e.preventDefault();void run(async()=>{await api('/admin/verify',{personId:person.id,proofAddress:proof.trim()});await refresh();notify('Đã xác minh chứng nhận devnet.')})}
-  return <><div className="dialog-intro"><span className={'avatar big '+person.id}>{initials(person.name)}</span><div className="eyebrow">HỒ SƠ CỘNG ĐỒNG</div><h2>{person.name}</h2><p>{person.id==='builder'?'Builder':roleName(person.role)} · {(person.topics||['Solana']).join(' · ')}</p></div>
-    <div className="score-box"><div><span><TrendingUp size={16}/>Điểm ảnh hưởng</span><strong>{number(person.score)}</strong></div><dl><div><dt>Mốc cơ sở</dt><dd>{number(person.baseScore)}</dd></div><div><dt>Điểm tham dự</dt><dd>+{number(person.attendanceBonus)}</dd></div></dl></div>
-    <section className="action-box"><div className="section-title"><ShieldCheck size={18}/><h3>Chứng nhận ảnh hưởng</h3></div><p>{status}</p>{person.reviewReason&&<p><b>Căn cứ lần xét mốc đầu tiên</b><br/>{person.reviewReason}</p>}{person.credential==='demo'&&<small>Mốc được xét duyệt trong bản demo cục bộ.</small>}{person.credential==='devnet'&&proofAddress&&<a className="text-btn" rel="noreferrer" target="_blank" href={'https://explorer.solana.com/address/'+encodeURIComponent(proofAddress)+'?cluster=devnet'}>Xem trên Solana Explorer<ArrowUpRight size={15}/></a>}</section>
+  return <><header className="dialog-intro pass-owner">
+      <span className={'avatar big '+person.id}>{initials(person.name)}</span>
+      <div><div className="eyebrow">HỒ SƠ CỘNG ĐỒNG</div><h2>{person.name}</h2>
+      <p>{person.id==='builder'?'Builder':roleName(person.role)} · {(person.topics||['Solana']).join(' · ')}</p></div>
+    </header>
+    <section className="score-box reputation-pass" aria-label="Thẻ điểm ảnh hưởng">
+      <div className="pass-face">
+        <span><TrendingUp size={16}/>Điểm ảnh hưởng</span>
+        <strong>{number(person.score)}</strong>
+      </div>
+      <dl><div><dt>Mốc cơ sở</dt><dd>{number(person.baseScore)}</dd></div>
+        <div><dt>Điểm tham dự</dt><dd>+{number(person.attendanceBonus)}</dd></div></dl>
+    </section>
+    <section className="action-box proof-card">
+      <div className="section-title"><CredentialIcon size={18}/><h3>Chứng nhận ảnh hưởng</h3></div>
+      <p className={'proof-status '+person.credential}>{status}</p>
+      {person.reviewReason&&<p><b>Căn cứ lần xét mốc đầu tiên</b><br/>{person.reviewReason}</p>}
+      {person.credential==='devnet'&&proofAddress&&<a className="text-btn" rel="noreferrer" target="_blank" href={'https://explorer.solana.com/address/'+encodeURIComponent(proofAddress)+'?cluster=devnet'}>Xem trên Solana Explorer<ArrowUpRight size={15}/></a>}
+      <div className="proof-storage"><Database size={15}/><span>Điểm và lượt check-in lưu trong SQLite của GatherSignal.
+        {person.credential==='devnet'?' Backend đã đối chiếu chứng nhận với Solana devnet khi duyệt mốc.':person.credential==='demo'?' Admin đã duyệt mốc này trong bản demo cục bộ.':' Mốc khởi đầu được cấp khi tạo hồ sơ.'}</span></div>
+    </section>
     <WalletPanel person={person} {...{state,busy,run,refresh,notify}}/>
     {state.currentUser?.role==='admin'&&person.id==='builder'&&<section className="action-box"><div className="section-title"><Fingerprint size={18}/><h3>Xét duyệt mốc ảnh hưởng</h3></div><p>Admin xét mốc 55 điểm Solana cho An. Điểm tham dự tích lũy lại từ mốc mới.</p>{person.baseScore<55&&<label>Căn cứ xét duyệt công khai<textarea value={reason} maxLength={400} rows={2} onChange={e=>setReason(e.target.value)} placeholder="Mô tả đóng góp và phạm vi công nhận"/></label>}<button className="primary" disabled={busy||person.baseScore>=55||!reason.trim()} onClick={grant}>{person.baseScore>=55?'Đã duyệt mốc 55':'Duyệt mốc demo 55'}</button><form onSubmit={verify}><label>Địa chỉ chứng nhận devnet<input value={proof} onChange={e=>setProof(e.target.value)} placeholder="Địa chỉ tài khoản SAS" required/></label><button className="secondary" disabled={busy||!proof.trim()}><Wallet size={15}/>Xác minh chứng nhận</button></form></section>}</>
 }

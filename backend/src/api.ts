@@ -74,23 +74,23 @@ export class Api {
     res.clearCookie('gs_session', { path: '/api' });
     return this.community.state();
   }
-  @Post('events/b/register')
+  @Post('events/:id/register')
   @HttpCode(200)
-  register(@Req() req: Request, @Body() body: unknown) {
+  register(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
     const p = this.actor(req),
       { name, email } = fields(body, 'name', 'email');
     if (email !== undefined && (typeof email !== 'string' || email.trim().toLowerCase() !== p.email))
       throw new ForbiddenException('Email phải khớp hồ sơ đang đăng nhập.');
     if (name !== undefined && (typeof name !== 'string' || !name.trim() || name.trim().length > 160))
       throw new BadRequestException('Tên đăng ký không hợp lệ.');
-    return this.community.form(p);
+    return this.community.form(id, p);
   }
-  @Post('events/b/cancel')
+  @Post('events/:id/cancel')
   @HttpCode(200)
-  cancel(@Req() req: Request, @Body() body: unknown) {
+  cancel(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
     const p = this.actor(req);
     fields(body);
-    return this.community.form(p, true);
+    return this.community.form(id, p, true);
   }
   @Get('events/:id/samples')
   samples(@Req() req: Request, @Param('id') id: string) {

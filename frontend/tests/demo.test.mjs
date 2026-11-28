@@ -92,11 +92,16 @@ test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation us
   await close()
   await persona(/Admin GatherSignal/)
   await profile()
+  assert.equal(await page.locator('.proof-status').textContent(),'Chưa có chứng nhận')
+  assert.equal(await page.getByRole('link',{name:'Xem trên Solana Explorer'}).count(),0)
   const reason='Các cộng đồng độc lập xác nhận đóng góp Solana của An.'
   await page.getByLabel('Căn cứ xét duyệt công khai').fill(reason)
   await page.getByRole('button',{name:'Duyệt mốc demo 55'}).click()
-  await page.getByText(reason,{exact:true}).waitFor()
+  await page.locator('.proof-status').filter({hasText:'Mốc demo do admin duyệt'}).waitFor()
+  assert.ok((await page.locator('.proof-card').innerText()).includes(reason))
   assert.equal(await page.locator('.score-box strong').textContent(),'55')
+  assert.equal(await page.locator('.proof-status').textContent(),'Mốc demo do admin duyệt')
+  assert.equal(await page.getByRole('link',{name:'Xem trên Solana Explorer'}).count(),0)
   await close()
   await persona(/Host CLB A/)
   await calendar()
@@ -108,6 +113,13 @@ test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation us
   await persona(/An Builder/)
   await profile()
   assert.equal(await page.locator('.score-box strong').textContent(),'55,1')
+  if(dir){
+    const originalSize=page.viewportSize()
+    await page.setViewportSize({width:390,height:844})
+    await page.locator('.score-box').scrollIntoViewIfNeeded()
+    await shot('profile-mobile-demo')
+    await page.setViewportSize(originalSize)
+  }
   await page.getByText(/trình duyệt có ví Solana/).waitFor()
   await close()
 
@@ -123,6 +135,13 @@ test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation us
   await page.getByRole('button',{name:'Kết nối và ký bằng ví'}).click()
   await page.getByText('Đã xác minh quyền sở hữu ví',{exact:true}).waitFor()
   assert.equal(await page.locator('.wallet-address').textContent(),address)
+  if(dir){
+    const originalSize=page.viewportSize()
+    await page.setViewportSize({width:390,height:844})
+    await page.locator('.wallet-address').scrollIntoViewIfNeeded()
+    await shot('wallet-signed-mobile')
+    await page.setViewportSize(originalSize)
+  }
   await close()
   await calendar()
   await openB()

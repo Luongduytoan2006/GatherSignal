@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleUserRound, Compass, Laptop, Moon, Search, Sun, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleUserRound, Compass, Laptop, Moon, Radio, Search, Sun, Users, X } from 'lucide-react'
 import { Identity, Profile, SearchPanel } from './Actions'
 import Calendar from './Calendar'
 import EventDetail from './EventDetail'
@@ -88,8 +88,8 @@ export default function App() {
   <main className="shell">{bootError&&<div className="error banner" role="alert">{bootError}<button className="text-btn" onClick={()=>void refresh().catch(e=>setBootError(e.message))}>Thử lại</button></div>}
     {!state&&!bootError&&<div className="loading" role="status">Đang tải lịch cộng đồng…</div>}
     {state && (page==='calendar'?<Calendar events={state.events} openEvent={openEvent} openSearch={()=>open({kind:'search'})}/>:<>
-      <div className="page-heading"><div><div className="eyebrow"><i className="dot mint"/>SOLANA COMMUNITY</div><h1>Thành viên<span>.</span></h1><p>Những thành viên đã chọn công khai hồ sơ ảnh hưởng của mình.</p></div><button className="secondary" onClick={()=>open({kind:'search'})}><Search size={16}/>Tìm với AI</button></div>
-      <div className="people-grid">{state.people.map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>Điểm ảnh hưởng</span><b>{number(p.score)}</b></div></button>)}</div></>)}
+      <div className="page-heading"><div><div className="eyebrow"><Radio size={14}/>CỘNG ĐỒNG SOLANA</div><h1>Thành viên<span>.</span></h1><p>Những thành viên đã chọn công khai hồ sơ ảnh hưởng của mình.</p></div><button className="secondary" onClick={()=>open({kind:'search'})}><Search size={16}/>Tìm với AI</button></div>
+      <div className="people-grid">{[...state.people].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'vi')).map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>Điểm ảnh hưởng</span><b>{number(p.score)}</b></div></button>)}</div></>)}
   </main>
   <footer className="site-footer"><span><img src="/signal.svg" alt=""/>GatherSignal</span><small>Solana community calendar</small></footer>
   <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?'Chi tiết sự kiện':panel?.kind==='person'?'Hồ sơ thành viên':panel?.kind==='identity'?'Phiên demo':'Tìm kiếm'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>

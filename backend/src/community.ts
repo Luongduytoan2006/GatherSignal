@@ -6,7 +6,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Repository, events, digest, type Person } from './database';
+import { Repository, digest, type Person } from './database';
 import { parseGuests, type GuestRow } from './luma';
 
 function profile(p: Person, repo: Repository) {
@@ -40,7 +40,7 @@ export class Community implements OnModuleDestroy {
       .list<Person>('SELECT * FROM people WHERE public_name=1 ORDER BY id')
       .map((p) => profile(p, this.repo));
     const current = actor && this.repo.person(actor.id);
-    const cards = events.map((event) => {
+    const cards = this.repo.events().map((event) => {
       const rows = this.repo.list<{
         person: string;
         name: string;
@@ -115,19 +115,22 @@ export class Community implements OnModuleDestroy {
     const awarded = this.repo.run('INSERT OR IGNORE INTO attendance(event,person) VALUES(?,?)', event, id);
     if (awarded.changes) this.repo.run('UPDATE people SET bonus=MIN(9,bonus+1) WHERE id=?', id);
   }
-  form(actor: Person, cancel = false) {
+  form(event: string, actor: Person, cancel = false) {
     this.repo.transaction(() => {
-      const previous = this.repo.registration('b', actor.id);
+      if (!this.repo.one("SELECT 1 FROM events WHERE id=? AND source='form'", event))
+        throw new NotFoundException('Không tìm thấy biểu mẫu đăng ký cho sự kiện này.');
+      const previous = this.repo.registration(event, actor.id);
       if (cancel) {
         if (previous?.status === 'approved')
-          this.repo.run("UPDATE registrations SET status='cancelled' WHERE event='b' AND person=?", actor.id);
+          this.repo.run("UPDATE registrations SET status='cancelled' WHERE event=? AND person=?", event, actor.id);
         return;
       }
       if (previous?.status === 'approved') return;
       const p = this.repo.person(actor.id)!;
       this.repo.run(
-        `INSERT INTO registrations(event,person,status,weight) VALUES('b',?,'approved',?)
+        `INSERT INTO registrations(event,person,status,weight) VALUES(?,?,'approved',?)
         ON CONFLICT(event,person) DO UPDATE SET status='approved',weight=excluded.weight`,
+        event,
         p.id,
         p.base + p.bonus,
       );
@@ -219,7 +222,7 @@ export class Community implements OnModuleDestroy {
           else this.applyGuest(row);
         }
       }
-      const projected = this.state(actor).events[0];
+      const projected = this.state(actor).events.find((event) => event.id === 'a')!;
       if (!commit) db.db.exec('ROLLBACK TO preview');
       db.db.exec('RELEASE preview');
       if (commit && !seen)
@@ -244,6 +247,7 @@ export class Community implements OnModuleDestroy {
     return { ...result, ...(commit ? { state: this.state(actor) } : {}) };
   }
   eventScope(id: string) {
-    if (id !== 'a') throw new NotFoundException('Không tìm thấy nguồn Luma này.');
+    if (id !== 'a' || !this.repo.one("SELECT 1 FROM events WHERE id=? AND source='luma'", id))
+      throw new NotFoundException('Không tìm thấy nguồn Luma này.');
   }
 }

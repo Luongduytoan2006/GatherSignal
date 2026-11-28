@@ -23,7 +23,7 @@ export type Registration = {
   source_time: number | null;
 };
 
-export const events = [
+const defaultEvents = [
   {
     id: 'a',
     title: 'Solana Build Day',
@@ -47,6 +47,7 @@ export const events = [
     description: 'Workshop thực hành Solana cho người mới tại Đà Nẵng.',
   },
 ];
+type CatalogRow = Omit<(typeof defaultEvents)[number], 'topics'> & { topics: string };
 
 export class Repository {
   readonly db: DatabaseSync;
@@ -55,6 +56,11 @@ export class Repository {
     this.db = new DatabaseSync(path);
     this.db.exec(`
       PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
+      CREATE TABLE IF NOT EXISTS events (
+        id TEXT PRIMARY KEY, title TEXT NOT NULL, source TEXT NOT NULL CHECK(source IN ('form','luma')),
+        date TEXT NOT NULL, city TEXT NOT NULL, level TEXT NOT NULL, club TEXT NOT NULL,
+        topics TEXT NOT NULL CHECK(json_valid(topics) AND json_type(topics)='array'), description TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS people (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL COLLATE NOCASE,
         role TEXT NOT NULL DEFAULT 'member', public_name INTEGER NOT NULL DEFAULT 0,
@@ -95,6 +101,14 @@ export class Repository {
       ['admin', 'Admin GatherSignal', 'admin', 0],
     ] as const;
     this.transaction(() => {
+      for (const event of defaultEvents) {
+        this.run(
+          `INSERT INTO events(id,title,source,date,city,level,club,topics,description)
+           VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
+          event.id, event.title, event.source, event.date, event.city, event.level, event.club,
+          JSON.stringify(event.topics), event.description,
+        );
+      }
       for (const [id, name, role, visible] of personas) {
         const email = (process.env['GS_' + id.toUpperCase() + '_EMAIL'] || id + '@example.test')
           .trim()
@@ -134,6 +148,10 @@ export class Repository {
   }
   person(id: string) {
     return this.one<Person>('SELECT * FROM people WHERE id=?', id);
+  }
+  events() {
+    return this.list<CatalogRow>('SELECT * FROM events ORDER BY date,id')
+      .map((event) => ({ ...event, topics: JSON.parse(event.topics) as string[] }));
   }
   byEmail(email: string) {
     return this.one<Person>('SELECT * FROM people WHERE email=?', email);

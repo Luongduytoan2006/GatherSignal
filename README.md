@@ -1,28 +1,53 @@
 # GatherSignal
 
-GatherSignal giúp người đi sự kiện trả lời hai câu hỏi: *Ai trong cộng đồng đã đăng ký? Sự kiện này được chú ý đến mức nào?* Một thành viên có cùng hồ sơ dù họ đăng ký qua Luma hay form riêng của CLB. Khách xem được điểm hot của sự kiện và phần đóng góp của từng người đã chọn công khai hồ sơ.
+A guest list shows who signed up. GatherSignal shows what those people have contributed. Builders carry one reputation score across clubs, and attendees can see how each public registration contributes to an event’s **hot score**.
 
-![Lịch GatherSignal với bộ dữ liệu showcase](docs/evidence/showcase/01-lich-cong-dong.png)
+[Try the cross-club demo in English](https://gathersignal.vercel.app/?demo=passport&lang=en) · [Xem demo tiếng Việt](https://gathersignal.vercel.app/?demo=passport&lang=vi) · [English pitch slides](docs/GatherSignal-Live-Pitch-EN.pdf) · [Demo walkthrough](docs/live-demo-guide.md)
 
-## Điểm hoạt động thế nào?
+![GatherSignal event calendar](docs/evidence/showcase/01-lich-cong-dong.png)
 
-Thành viên bắt đầu ở **1 điểm**. Admin có thể xét mốc cho builder có đóng góp và ghi căn cứ công khai. Check-in lần đầu ở mỗi sự kiện cộng **0,1** điểm cá nhân, tối đa **0,9** điểm tham dự trên mốc hiện tại. Khi đăng ký được xác nhận, GatherSignal chốt mức ảnh hưởng của người đó cho sự kiện. **Điểm hot bằng tổng các mức đã chốt của những đăng ký còn hiệu lực.**
+## How one contribution travels across clubs
 
-Ví dụ, hai thành viên mới đăng ký Build Day qua Luma mang đến 2 điểm hot. An được admin duyệt mốc 55 và đăng ký, đưa Build Day lên **57**. Sau check-in, điểm cá nhân của An lên **55,1** và Build Day giữ **57**. An dùng form của CLB khác thì sự kiện mới nhận **55,1**. Hủy chỗ ở đó sẽ rút đúng phần điểm này.
+1. **Club A recognizes a builder.** An led a Solana workshop. Club A signs a credential recording the contribution, his wallet address and rank **55**.
+2. **Club B checks the proof.** When An registers through the passport demo, the backend verifies Club A’s signature against a trusted issuer key and checks the recipient, contribution and rank. A judge can download the same proof and run the verifier independently.
+3. **The event gains 55 points.** If the event starts at **301** and An registers with **55**, its hot score becomes **356**. An keeps his **55** across both clubs. Cancelling removes his contribution from the event total. Confirming the same registration twice counts it once.
 
-| Thành phần | Vai trò trong MVP |
+## What Solana verifies
+
+The demo uses the **Solana Attestation Service (SAS)** to record who vouched for whom and for what contribution. The signed example transaction ran in **LiteSVM**, a local Solana test environment. The web app verifies the saved receipt, including the issuer’s Ed25519 signature and SAS account data. The issuing club is responsible for judging the contribution. Registrations, check-ins and event totals live in the application database. Wallet linking is a separate flow where a member signs a challenge to prove control of an address.
+
+The demo receipt has no public Devnet transaction ID. To verify it locally with Node.js 24+, run the following from the repository root. [Receipt and replay guide](backend/chain/PASSPORT.md) · [Verifier source](backend/chain/passport.mjs)
+
+```sh
+npm --prefix backend/chain ci
+npm --prefix backend/chain run verify:passport
+```
+
+## Technology used in the MVP
+
+| Technology | What it does |
 | --- | --- |
-| Luma và form CLB | Host của Build Day xem trước rồi nhập CSV xuất từ Luma. Ở sự kiện dùng form riêng, thành viên gửi hoặc hủy đăng ký bằng phiên của mình. Bản demo dùng vai trò cục bộ. |
-| SQLite | Lưu sự kiện, hồ sơ, điểm, đăng ký, lượt check-in, liên kết ví và căn cứ xét mốc. |
-| Solana | Thành viên ký thông điệp để chứng minh quyền sở hữu ví. Khi có chứng nhận mốc 55 của An trên devnet, admin có thể yêu cầu backend đối chiếu địa chỉ ví, bên cấp và nội dung chứng nhận. Hồ sơ hiển thị nguồn xét mốc. |
-| AI | Tìm sự kiện hoặc người theo dữ liệu công khai. Có thể cấu hình mô hình cục bộ để xếp hạng gợi ý. Bản mặc định hoạt động với tìm kiếm theo quy tắc. |
+| React, TypeScript, Vite and CSS | Render the bilingual calendar, builder profiles, event score breakdown and credential verification screen. |
+| NestJS on Node.js | Handles email/password sessions, checks organizer permissions and applies reputation and registration rules. |
+| PostgreSQL and SQLite | Store profiles, rank decisions, registration weights and check-ins. The hosted app uses PostgreSQL. Local development defaults to SQLite. |
+| Solana Attestation Service, Solana Kit and LiteSVM | Issue and independently verify the sample workshop credential. Python with solders is used to replay the signed transaction locally. |
+| Luma CSV and club forms | An organizer can preview and import a Luma guest list. A member can also register directly through a club form using the same GatherSignal account. |
+| Optional LLM API | Reranks matching public events and builders. Local search still works without an API key. |
+| GitHub Actions and Vercel | Actions tests the frontend, API and Solana verifier. Vercel builds the React site and serves the NestJS API when changes reach main. |
+
+## How reputation grows
+
+Everyone starts at **1**. The first confirmed check-in at each event adds **0.1**, up to a **0.9** attendance bonus. Organizers with admin access review evidence before awarding a higher base rank. Each approved registration captures the member’s score at that moment, so later check-ins do not retroactively change an event’s hot score.
+
+**Next step:** let members nominate people who helped them, then let organizers review endorsements from independent contributors before awarding a higher rank.
 
 ## Chạy trên localhost
 
-Cần **Node.js 24 trở lên** và **npm**. Sau khi clone repo, mở terminal tại thư mục chứa README này. Cài hai phần một lần:
+Cần **Node.js 24 trở lên** và **npm**. Sau khi clone repo, mở terminal tại thư mục chứa README này. Cài các gói cho frontend, backend và bộ xác minh Solana:
 
 ```powershell
 npm --prefix backend ci
+npm --prefix backend/chain ci
 npm --prefix frontend ci
 ```
 
@@ -38,7 +63,7 @@ npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
 
-Mở [lịch GatherSignal](http://127.0.0.1:4300). Nếu lịch không tải, kiểm tra [trạng thái backend](http://127.0.0.1:4301/api/health). Chọn **Phiên demo** để đóng vai thành viên, builder, host hoặc admin. Cấu hình mặc định đủ để chạy luồng CSV và form. Các tùy chọn Luma, Ollama và ví devnet có trong [runbook](docs/runbook.md) và [hướng dẫn Solana](docs/solana.md).
+Mở [lịch GatherSignal](http://127.0.0.1:4300). Nếu lịch không tải, kiểm tra [trạng thái backend](http://127.0.0.1:4301/api/health). Dùng giao diện đăng nhập bằng email và mật khẩu để mở tài khoản thành viên. Cấu hình mặc định đủ để chạy luồng CSV và form. Các tùy chọn Luma, Ollama và ví devnet có trong [runbook](docs/runbook.md) và [hướng dẫn Solana](docs/solana.md).
 
 ### Chọn dữ liệu để trình diễn
 
@@ -62,7 +87,7 @@ GatherSignal/
 │   ├── public/       Logo, ảnh sự kiện và tài sản nhận diện
 │   └── tests/        Luồng trình duyệt chạy với API và SQLite cô lập
 ├── backend/
-│   ├── src/          NestJS, phân quyền, nghiệp vụ và SQLite
+│   ├── src/          NestJS, phân quyền, nghiệp vụ, PostgreSQL và SQLite
 │   ├── chain/        Solana Attestation Service, cấp và kiểm tra chứng nhận
 │   ├── scripts/      Nạp bộ dữ liệu showcase
 │   ├── tests/        Kiểm thử API, quy tắc điểm và seed

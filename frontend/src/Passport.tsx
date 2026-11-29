@@ -58,7 +58,7 @@ export default function Passport({state,busy,run,refresh,openAccount,openEvent}:
             {signedUp.proofNetwork!=='simulation'&&<p>{t("Để thử bằng chứng nhận, mở sự kiện và hủy chỗ hiện tại.")}</p>}
             <button className="secondary" disabled={busy} onClick={()=>openEvent(event.id)}>{t("Mở sự kiện")} · {localizedSeed(event.title)}<ArrowRight size={15}/></button></>
           :verified?<><p className="success" role="status"><Check size={16}/>{t("CLB B đã xác minh mốc builder của An.")}</p>
-            <p>{t("Khi đăng ký, An sẽ góp")} <strong>{number(proof.rank+actor.attendanceBonus)}</strong> {t("điểm hot")} ({number(proof.rank)} {t("điểm chứng nhận")} + {number(actor.attendanceBonus)} {t("điểm tham gia")}).</p>
+            <p>{t("Uy tín tài khoản")} <strong>{number(actor.score)}</strong> · {t("Khi đăng ký, An sẽ góp")} <strong>{number(actor.score)}</strong> {t("điểm hot")}.</p>
             <button className="primary" disabled={busy} onClick={register}>{t("Đăng ký Solana Workshop")}<ArrowRight size={15}/></button></>
           :<button className="primary" disabled={busy} onClick={verify}><ShieldCheck size={16}/>{t("Xác minh tại CLB B")}</button>}
       </section>

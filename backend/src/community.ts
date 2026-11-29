@@ -167,7 +167,7 @@ export class Community implements OnModuleInit, OnModuleDestroy {
         ON CONFLICT(event,person) DO UPDATE SET status='approved',weight=excluded.weight`,
         event,
         p.id,
-        (passport ? passport.rank * 10 : p.base) + p.bonus,
+        p.base + p.bonus,
       );
       if (passport) await tx.run(
         'INSERT INTO simulated_registration_proofs(event,person,address,signature) VALUES(?,?,?,?)',

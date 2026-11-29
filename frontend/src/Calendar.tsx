@@ -52,7 +52,7 @@ export default function Calendar({events,openEvent,openSearch,openPassport}: {ev
   const past=filtered.filter(e=>e.date<today).reverse()
   return <>
     <div className="page-heading"><div><div className="eyebrow"><span className="network-mark"><img src="/solana-mark.svg" alt=""/></span>{t("CỘNG ĐỒNG SOLANA")}</div><h1>{t("Lịch sự kiện")}<span>.</span></h1><p>{t("Gặp gỡ các builder, theo dõi sức nóng của từng sự kiện.")}</p></div>
-    <div className="place-label"><MapPin size={15}/>{new Set(events.map(e=>e.city)).size>1?t("Việt Nam"):featured?.city ?? 'Đà Nẵng'}</div></div>
+    <button className="secondary" onClick={openSearch}><Sparkles size={16}/>{t("Hỏi AI")}</button></div>
     <div className="calendar-layout"><div className="main-column">
       {featured && <button className="hero" onClick={()=>openEvent(featured.id)} aria-label={t("Xem")+' '+localizedSeed(featured.title)}>
         <EventArt event={featured} className="poster-art"/>

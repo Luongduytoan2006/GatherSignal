@@ -61,11 +61,11 @@ export default function App() {
   const [lang,setLang]=useState(language)
   const [page,setPage]=useState<'calendar'|'people'>('calendar')
   const [panels,setPanels]=useState<Panel[]>([])
-  const passportLink=useRef(new URLSearchParams(window.location.search).get('demo')==='passport')
+  const entry=useRef(new URLSearchParams(window.location.search).get('demo'))
   useEffect(()=>{
-    if(state&&passportLink.current){
-      passportLink.current=false
-      setPanels([{kind:'passport'}])
+    if(state&&entry.current){
+      if(entry.current==='passport'||entry.current==='ai')setPanels([{kind:entry.current==='ai'?'search':'passport'}])
+      entry.current=null
     }
   },[state])
   const [theme,setTheme]=useState<Theme>(themeChoice)
@@ -154,7 +154,7 @@ export default function App() {
     {!state&&!bootError&&<div className="loading" role="status">{t("Đang tải lịch cộng đồng…")}</div>}
     {state && (page==='calendar'?<Calendar events={state.events} openEvent={openEvent} openSearch={()=>open({kind:'search'})} openPassport={()=>open({kind:'passport'})}/>:<>
       <div className="page-heading"><div><div className="eyebrow"><Radio size={14}/>{t("CỘNG ĐỒNG SOLANA")}</div><h1>{t("Thành viên")}<span>.</span></h1><p>{t("Những thành viên đã chọn công khai hồ sơ ảnh hưởng của mình.")}</p></div><button className="secondary" onClick={()=>open({kind:'search'})}><Search size={16}/>{t("Tìm với AI")}</button></div>
-      <div className="people-grid">{[...state.people].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,lang)).map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>{t("Điểm ảnh hưởng")}</span><b>{number(p.score)}</b></div></button>)}</div></>)}
+      <div className="people-grid">{[...state.people].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,lang)).map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>{t("Uy tín tài khoản")}</span><b>{number(p.score)}</b></div></button>)}</div></>)}
   </main>
   <footer className="site-footer"><span><img src="/signal.svg" alt=""/>GatherSignal</span><small>{lang==='vi'?'Lịch cộng đồng Solana':'Solana community calendar'}</small></footer>
   <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?t("Chi tiết sự kiện"):panel?.kind==='person'?t("Hồ sơ thành viên"):panel?.kind==='identity'?t("Tài khoản"):panel?.kind==='passport'?t("Chứng nhận builder"):t("Tìm kiếm")} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>

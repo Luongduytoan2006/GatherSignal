@@ -81,7 +81,7 @@ test('Solana passport deep link preserves login context, verifies rank and carri
   await page.reload()
   await panel.getByRole('button',{name:/Open event/}).click()
   await panel.getByText(/Simulated Solana credential/).waitFor()
-  assert.deepEqual(await panel.locator('.metrics strong').allTextContents(),['55','1','0'])
+  assert.deepEqual(await panel.locator('.metrics strong').allTextContents(),['1','1','0'])
   await panel.getByRole('button',{name:'Cancel registration'}).click()
   await panel.getByRole('button',{name:'Confirm cancellation'}).click()
   await panel.getByRole('button',{name:'Confirm registration'}).waitFor()

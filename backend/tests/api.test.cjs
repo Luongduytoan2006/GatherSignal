@@ -176,7 +176,7 @@ test('Club B verifies a simulated Club A passport and freezes it only on the hol
     assert.equal(result.code, 200);
     const card = workshop(result.json);
     assert.equal(card.registrationCount, 1);
-    assert.equal(card.heat, 55 + initial.currentUser.attendanceBonus);
+    assert.equal(card.heat, initial.currentUser.score);
     assert.equal(card.registrations[0].proofNetwork, 'simulation');
     assert.equal(card.registrations[0].proofAddress, artifact.json.address);
     assert.deepEqual(result.json.currentUser, initial.currentUser);

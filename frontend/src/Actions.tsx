@@ -60,7 +60,7 @@ export function Profile({person,state,busy,run,refresh,notify,openPassport}:Acti
     </header>
     <section className="score-box reputation-pass" aria-label={t("Thẻ điểm ảnh hưởng")}>
       <div className="pass-face">
-        <span><TrendingUp size={16}/>{t("Điểm ảnh hưởng")}</span>
+        <span><TrendingUp size={16}/>{t("Uy tín tài khoản")}</span>
         <strong>{number(person.score)}</strong>
       </div>
       <dl><div><dt>{t("Mốc cơ sở")}</dt><dd>{number(person.baseScore)}</dd></div>

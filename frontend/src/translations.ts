@@ -67,6 +67,8 @@ export const english: Readonly<Record<string, string>> = {
   "HỒ SƠ CỘNG ĐỒNG": "COMMUNITY PROFILE",
   "Thẻ điểm ảnh hưởng": "Influence scorecard",
   "Điểm ảnh hưởng": "Influence score",
+  "Uy tín tài khoản": "Account reputation",
+  "Hỏi AI": "Ask AI",
   "Mốc cơ sở": "Base milestone",
   "Điểm tham dự": "Attendance bonus",
   "Chứng nhận ảnh hưởng": "Influence credential",

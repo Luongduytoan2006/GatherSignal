@@ -1,7 +1,7 @@
 import { t } from './locale'
 import { type FormEvent } from 'react'
 import { ArrowRight, BadgeCheck } from 'lucide-react'
-import { api, initials, type Persona, type State } from './api'
+import { api, initials, number, type Persona, type State } from './api'
 import { type ActionProps } from './Actions'
 
 export type AccountMode = 'signup' | 'login'
@@ -35,7 +35,7 @@ export default function Account({state,busy,run,notify,mode,demoEnabled,switchMo
     void changeSession(mode,body,signup?t("Đã tạo tài khoản."):t("Đã đăng nhập."))
   }
   return <>
-    {user?<><div className="dialog-intro"><h2>{user.name}</h2><p>{user.email}</p></div>
+    {user?<><div className="dialog-intro"><h2>{user.name}</h2><p>{user.email}</p><p>{t("Uy tín tài khoản")} <strong>{number(user.score)}</strong></p></div>
       <div className="button-row">
         <button className="primary" disabled={busy} onClick={()=>openPerson(user.id)}>{t("Xem hồ sơ của tôi")}</button>
         <button className="secondary" disabled={busy} onClick={()=>changeSession('logout',{},t("Đã đăng xuất."))}>{t("Đăng xuất")}</button>

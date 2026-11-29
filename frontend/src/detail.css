@@ -43,6 +43,10 @@ body.locked{overflow:hidden}
 .drawer-body input,.drawer-body select,.drawer-body textarea {display:block;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 11px;margin-top:5px;background:var(--bg);color:var(--ink);font-size:14px}
 .drawer-body textarea {resize:vertical;min-height:70px;font-family:monospace;font-size:12px}
 .drawer-body input[readonly] {color:var(--muted)}
+.drawer-body .account-consent {display:flex;align-items:center;gap:8px}
+.account-consent input[type=checkbox] {width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.account-switch {font-size:13px}
+.identity.guest-account>span {max-width:none}
 .drawer-body input[type=file] {font-size:12px}
 .drawer-body input[type=file]::file-selector-button {border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;font:inherit;padding:4px 7px;margin-right:8px}
 .drawer-body form+.suggestions,.action-box>form:not(:first-child){margin-top:12px}

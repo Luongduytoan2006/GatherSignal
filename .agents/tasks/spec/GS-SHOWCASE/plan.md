@@ -1,0 +1,1 @@
+GitHub Actions CI + Vercel Git auto deploy từ main. Seed một giao dịch có namespace riêng, điểm ngẫu nhiên tái lập; mô phỏng đăng ký và check-in, link Luma chỉ đọc. Xác minh trạng thái CI, deploy theo SHA và tally trong API.

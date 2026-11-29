@@ -11,14 +11,25 @@ class AppModule {}
 
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 export async function createApp() {
+  const cloud = process.env.VERCEL === '1' && process.env.VERCEL_ENV !== 'development';
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    abortOnError: !cloud,
     logger: process.env.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'],
   });
   app.setGlobalPrefix('api');
-  app.useBodyParser('json', { limit: '600kb' });
   app.use((req: Request, res: Response, next: NextFunction) => {
-    const peer = req.socket.remoteAddress || '';
+    res.set('Cache-Control', 'no-store');
     const origin = req.get('origin');
+    if (cloud) {
+      const host = req.get('host');
+      if (!host || req.get('x-forwarded-proto') !== 'https' || (origin && origin !== `https://${host}`)) {
+        res.status(403).json({ message: 'Yêu cầu phải đến từ cùng địa chỉ HTTPS.' });
+        return;
+      }
+      next();
+      return;
+    }
+    const peer = req.socket.remoteAddress || '';
     let local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer);
     try {
       local &&= localHosts.has(new URL('http://' + req.get('host')).hostname);
@@ -38,13 +49,13 @@ export async function createApp() {
     } catch {
       local = false;
     }
-    res.set('Cache-Control', 'no-store');
     if (!local) {
       res.status(403).json({ message: 'Demo chỉ cho phép truy cập từ localhost.' });
       return;
     }
     next();
   });
+  app.useBodyParser('json', { limit: '600kb' });
   return app;
 }
 if (require.main === module) {

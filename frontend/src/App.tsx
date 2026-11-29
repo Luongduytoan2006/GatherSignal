@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleUserRound, Compass, Laptop, Moon, Radio, Search, Sun, Users, X } from 'lucide-react'
-import { Identity, Profile, SearchPanel } from './Actions'
+import { Profile, SearchPanel } from './Actions'
+import Account, { type AccountMode } from './Account'
 import Calendar from './Calendar'
 import EventDetail from './EventDetail'
 import { initials, localDemo, number, readState, type SearchResult, type State } from './api'
 
-type Panel = {kind:'event'|'person';id:string} | {kind:'identity'|'search'}
+type Panel = {kind:'event'|'person';id:string} | {kind:'identity';mode:AccountMode} | {kind:'search'}
 type Theme='system'|'dark'|'light'
 function themeChoice():Theme {
   const saved=localStorage.getItem('gs-theme')
@@ -71,18 +72,21 @@ export default function App() {
     try{await work()}catch(e){setError(e instanceof Error?e.message:'Có lỗi khi thực hiện. Hãy thử lại.')}
     finally{lock.current=false;setBusy(false)}
   }
-  const canLogin=localDemo&&state?.demoEnabled!==false
+  const demoEnabled=localDemo&&state?.demoEnabled===true
   const user=state?.currentUser
   const event=panel?.kind==='event'&&state?.events.find(e=>e.id===panel.id)
-  const person=panel?.kind==='person'&&state?.people.find(p=>p.id===panel.id)
+  const person=panel?.kind==='person'&&(user?.id===panel.id?user:state?.people.find(p=>p.id===panel.id))
   const ops=state?{state,busy,run,refresh,notify:setToast}:null
   const openEvent=(id:string)=>open({kind:'event',id})
   const openPerson=(id:string)=>open({kind:'person',id})
+  const openAccount=(mode:AccountMode)=>open({kind:'identity',mode})
+  const switchAccountMode=(mode:AccountMode)=>{setError('');setPanels(s=>[...s.slice(0,-1),{kind:'identity',mode}])}
+  const onSession=(next:State)=>{revision.current++;setState(next);setPanels(s=>s.slice(0,-1))}
   return <><header className="masthead"><div className="nav-inner">
     <button className="brand" aria-label="GatherSignal · Trang lịch" onClick={()=>setPage('calendar')}><img src="/signal.svg" alt=""/><span>Gather<span>Signal</span></span></button>
     <nav aria-label="Điều hướng chính"><button aria-current={page==='calendar'?'page':undefined} onClick={()=>setPage('calendar')}><Compass size={16}/>Khám phá</button><button aria-current={page==='people'?'page':undefined} onClick={()=>setPage('people')}><Users size={16}/>Thành viên</button></nav>
     <div className="nav-actions"><label className="theme-control" title="Giao diện">{theme==='system'?<Laptop size={16}/>:theme==='dark'?<Moon size={16}/>:<Sun size={16}/>}<select aria-label="Giao diện" value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="system">Theo thiết bị</option><option value="light">Giao diện sáng</option><option value="dark">Giao diện tối</option></select></label>
-    {canLogin&&<button className="identity" disabled={!state} onClick={()=>open({kind:'identity'})}><CircleUserRound size={17}/><span>{user?.name??'Phiên demo'}</span><ChevronDown size={13}/></button>}
+    <button className={'identity'+(user?'':' guest-account')} disabled={!state} onClick={()=>openAccount('signup')}><CircleUserRound size={17}/><span>{user?.name??'Tạo tài khoản'}</span>{user&&<ChevronDown size={13}/>}</button>
     </div>
   </div></header>
   <main className="shell">{bootError&&<div className="error banner" role="alert">{bootError}<button className="text-btn" onClick={()=>void refresh().catch(e=>setBootError(e.message))}>Thử lại</button></div>}
@@ -92,13 +96,13 @@ export default function App() {
       <div className="people-grid">{[...state.people].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'vi')).map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>Điểm ảnh hưởng</span><b>{number(p.score)}</b></div></button>)}</div></>)}
   </main>
   <footer className="site-footer"><span><img src="/signal.svg" alt=""/>GatherSignal</span><small>Solana community calendar</small></footer>
-  <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?'Chi tiết sự kiện':panel?.kind==='person'?'Hồ sơ thành viên':panel?.kind==='identity'?'Phiên demo':'Tìm kiếm'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
+  <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?'Chi tiết sự kiện':panel?.kind==='person'?'Hồ sơ thành viên':panel?.kind==='identity'?'Tài khoản':'Tìm kiếm'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
     <div className="drawer-inner"><div className="drawer-bar">{panels.length>1?<button className="text-btn" disabled={busy} onClick={back}><ArrowLeft size={16}/>Quay lại</button>:<span><img src="/signal.svg" alt=""/>GatherSignal<ChevronRight size={12}/>{panel?.kind==='event'?'Sự kiện':panel?.kind==='person'?'Thành viên':panel?.kind==='search'?'Khám phá':'Tài khoản'}</span>}<button className="icon" aria-label="Đóng" disabled={busy} onClick={close}><X size={19}/></button></div>
     {toast&&panel&&<div className="drawer-status" role="status"><Check size={14}/>{toast}</div>}
     {error&&<p className="error floating-error" role="alert">{error}</p>}
-    <div className="drawer-body" ref={pane} key={panel?.kind+(panel&&'id'in panel?panel.id:'')}>
-      {ops&&panel?.kind==='identity'&&canLogin&&<Identity {...ops} onSelect={()=>{setPanels(s=>s.slice(0,-1));setError('')}}/>}
-      {ops&&event&&<EventDetail {...ops} event={event} openPerson={openPerson} canLogin={canLogin} login={()=>open({kind:'identity'})}/>}
+    <div className="drawer-body" ref={pane} key={panel?.kind+(panel&&'id'in panel?panel.id:panel?.kind==='identity'?panel.mode:'')}>
+      {ops&&panel?.kind==='identity'&&<Account {...ops} mode={panel.mode} demoEnabled={demoEnabled} switchMode={switchAccountMode} onSession={onSession} openPerson={openPerson}/>}
+      {ops&&event&&<EventDetail {...ops} event={event} openPerson={openPerson} openAccount={openAccount}/>}
       {ops&&person&&<Profile {...ops} person={person}/>}
       {ops&&panel?.kind==='search'&&<SearchPanel {...ops} {...{query,setQuery,results,setResults}} openEvent={openEvent} openPerson={openPerson}/>}
     </div></div>

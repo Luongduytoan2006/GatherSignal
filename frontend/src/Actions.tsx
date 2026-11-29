@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, BadgeCheck, FileUp, Fingerprint, ScanSearch, Search, Shield, ShieldCheck, Database, TrendingUp, UserRound, Wallet } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, FileUp, Fingerprint, ScanSearch, Search, Shield, ShieldCheck, Database, TrendingUp, UserRound, Wallet } from 'lucide-react'
 import WalletPanel from './Wallet'
-import { api, initials, number, roleName, type ImportResult, type Person, type Persona, type SearchResult, type State } from './api'
+import { api, initials, number, roleName, type ImportResult, type Person, type SearchResult, type State } from './api'
 
 export interface ActionProps {
   state: State
@@ -10,17 +10,6 @@ export interface ActionProps {
   refresh: ()=>Promise<void>
   notify: (message:string)=>void
 }
-export function Identity({state,busy,run,refresh,notify,onSelect}:ActionProps & {onSelect:()=>void}) {
-  const options: [Persona,string,string][]=[['member','Linh','Thành viên cộng đồng'],['builder','An','Builder · hồ sơ ảnh hưởng'],['host','Host CLB A','Nhập danh sách khách Luma'],['admin','Admin GatherSignal','Xét duyệt điểm ảnh hưởng']]
-  const choose=(persona:Persona | null)=>run(async()=>{
-    await api(persona?'/auth/demo':'/auth/logout',persona?{persona}:{})
-    await refresh()
-    notify(persona?'Đã đổi vai trò demo.':'Đã trở về chế độ khách.')
-    onSelect()
-  })
-  return <><div className="dialog-intro"><span className="eyebrow">PHIÊN CỤC BỘ</span><h2>Chọn vai trò demo</h2><p>Mỗi vai trò có quyền riêng trong bản trình diễn trên máy này.</p></div><div className="choice-list">{options.map(([id,name,desc])=><button className="choice" key={id} disabled={busy} onClick={()=>choose(id)}><span className={'avatar '+id}>{initials(name)}</span><span><strong>{name}</strong><small>{desc}</small></span>{state.currentUser?.id===id?<BadgeCheck size={19}/>:<ArrowRight size={17}/>}</button>)}</div>{state.currentUser&&<button disabled={busy} className="secondary full" onClick={()=>choose(null)}>Thoát phiên demo</button>}</>
-}
-
 export function ImportGuests({busy,run,refresh,notify}:ActionProps) {
   const [samples,setSamples]=useState<Record<string,string>>({})
   const [sampleError,setSampleError]=useState('')

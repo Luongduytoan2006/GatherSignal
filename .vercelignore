@@ -1,0 +1,10 @@
+.agents/
+.ask/
+.private/
+**/.private/
+**/.env*
+backend/data/
+**/*.sqlite*
+**/*.db
+**/*.db-*
+docs/demo-nguoi-moi/

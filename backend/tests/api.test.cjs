@@ -14,7 +14,7 @@ const { Repository } = require('../dist/database');
 const dir = mkdtempSync(join(tmpdir(), 'gs-regression-'));
 process.env.GS_DB_PATH = join(dir, 'test.sqlite');
 process.env.NODE_ENV = 'test';
-for (const key of ['GS_DEMO_LOGIN', 'GS_AI_BASE_URL', 'GS_AI_MODEL', 'GS_AI_TOKEN', 'GS_AI_PROVIDER'])
+for (const key of ['DATABASE_URL', 'GS_DATABASE', 'VERCEL', 'GS_DEMO_LOGIN', 'GS_AI_BASE_URL', 'GS_AI_MODEL', 'GS_AI_TOKEN', 'GS_AI_PROVIDER'])
   delete process.env[key];
 for (const id of ['member', 'friend', 'host', 'admin', 'builder'])
   process.env['GS_' + id.toUpperCase() + '_EMAIL'] = id + '@example.test';
@@ -114,9 +114,25 @@ test('malformed import reports row errors and leaves existing state and guest id
   assert.equal(malformedApproved.json.summary.checkedIn, 0);
   assert.equal(malformedApproved.json.summary.cancelled, 0);
   assert.equal((await call('/events/a/import', { csv }, host)).code, 400);
-  assert.equal(c.repo.byEmail('ghost@example.test'), undefined);
+  assert.equal(await c.repo.byEmail('ghost@example.test'), undefined);
   assert.equal((await call('/events/a/preview', { csv: 'name,n\na,b' }, host)).code, 400);
 });
+test('parallel previews calculate isolated projections without exposing or saving guest writes', async () => {
+  const csv = 'name,email,approval_status,checked_in,updated_at\n'
+    + 'Preview Only,preview-only@example.test,approved,true,2026-12-05T02:00:00Z';
+  const [first, second, state] = await Promise.all([
+    call('/events/a/preview', { csv }, host),
+    call('/events/a/preview', { csv }, host),
+    call('/state'),
+  ]);
+  assert.equal(first.code, 200);
+  assert.equal(second.code, 200);
+  assert.equal(first.json.projectedHeat, 1);
+  assert.deepEqual(first.json, second.json);
+  assert.equal(state.json.events[0].heat, 0);
+  assert.equal(await c.repo.byEmail('preview-only@example.test'), undefined);
+});
+
 test('full scenario: preview, import 2, approve 55, import 57, check in 55.1, form B 55.1 then cancel', async () => {
   const { json: s } = await call('/events/a/samples', undefined, host);
   const preview = await call('/events/a/preview', { csv: s.initial }, host);
@@ -148,7 +164,7 @@ test('full scenario: preview, import 2, approve 55, import 57, check in 55.1, fo
   }
   for (let i = 0; i < 2; i++)
     assert.deepEqual(eventsOf((await call('/events/b/cancel', {}, builder)).json), [57, 0]);
-  const p = c.repo.person('builder');
+  const p = await c.repo.person('builder');
   assert.equal(p.base + p.bonus, 551);
 });
 test('private imported guests stay private, pending rows are cold, cancellation uses the frozen weight and stale rows cannot resurrect them', async () => {
@@ -178,25 +194,27 @@ test('undated Luma duplicate ticket rows count one person and one attendance cre
   const raw = 'D,group@example.test,approved,false\nD,group@example.test,approved,true';
   const imported = (await call('/events/a/import', { csv: '\ufeff' + head + raw }, host)).json;
   assert.equal(imported.rows.length, 2);
-  const id = c.repo.byEmail('group@example.test').id;
-  assert.equal(c.repo.person(id).bonus, 1);
-  assert.equal(c.repo.registration('a', id).weight, 10);
+  const id = (await c.repo.byEmail('group@example.test')).id;
+  assert.equal((await c.repo.person(id)).bonus, 1);
+  assert.equal((await c.repo.registration('a', id)).weight, 10);
   await call('/events/a/import', { csv: head + 'D,group@example.test,declined,false' }, host);
   const replay = await call('/events/a/import', { csv: head + 'D,group@example.test,approved,true' }, host);
   assert.equal(replay.json.rows[0].action, 'stale');
-  assert.equal(c.repo.registration('a', id).status, 'cancelled');
+  assert.equal((await c.repo.registration('a', id)).status, 'cancelled');
 });
-test('fraction caps at nine tenths, repeated attendance cannot pay twice, reopening the file retains snapshots', () => {
-  for (let i = 0; i < 12; i++) c.creditAttendance('synthetic-test-' + i, 'member');
-  c.creditAttendance('synthetic-test-0', 'member');
-  assert.equal(c.repo.person('member').bonus, 9);
+test('fraction caps at nine tenths, repeated attendance cannot pay twice, reopening the file retains snapshots', async () => {
+  await c.repo.transaction(async (tx) => {
+    for (let i = 0; i < 12; i++) await c.creditAttendance(tx, 'synthetic-test-' + i, 'member');
+    await c.creditAttendance(tx, 'synthetic-test-0', 'member');
+  });
+  assert.equal((await c.repo.person('member')).bonus, 9);
   const db = new Repository(process.env.GS_DB_PATH);
   try {
-    assert.equal(db.person('member').bonus, 9);
-    assert.equal(db.registration('a', 'member').weight, 10);
-    assert.equal(db.one('SELECT reviewer FROM reviews WHERE person=?', 'builder').reviewer, 'admin');
+    assert.equal((await db.person('member')).bonus, 9);
+    assert.equal((await db.registration('a', 'member')).weight, 10);
+    assert.equal((await db.one('SELECT reviewer FROM reviews WHERE person=?', 'builder')).reviewer, 'admin');
   } finally {
-    db.db.close();
+    await db.close();
   }
 });
 test('devnet promotion fails closed before a valid trusted proof; demo is explicitly labeled', async () => {
@@ -209,7 +227,7 @@ test('devnet promotion fails closed before a valid trusted proof; demo is explic
     (await call('/admin/verify', { personId: 'builder', proofAddress: '1'.repeat(32) }, admin)).code,
     422,
   );
-  assert.equal(c.repo.person('builder').credential, 'demo');
+  assert.equal((await c.repo.person('builder')).credential, 'demo');
 });
 test('wallet link verifies the exact signed nonce in the issuing member session and rejects reuse', async () => {
   const key = generateKeyPairSync('ed25519'),
@@ -240,7 +258,7 @@ test('wallet link verifies the exact signed nonce in the issuing member session 
   assert.equal((await challenge(member)).code, 409);
   assert.equal((await challenge(builder, addressOf(other))).code, 409);
   const expires = await challenge(member, addressOf(other));
-  c.repo.run('UPDATE wallet_challenges SET expires=0 WHERE address=?', addressOf(other));
+  await c.repo.run('UPDATE wallet_challenges SET expires=0 WHERE address=?', addressOf(other));
   assert.equal(
     (
       await call(
@@ -251,13 +269,13 @@ test('wallet link verifies the exact signed nonce in the issuing member session 
     ).code,
     400,
   );
-  assert.equal(c.repo.wallet('member'), null);
+  assert.equal(await c.repo.wallet('member'), null);
 });
 test('SAS integration passes the linked wallet and only promotes after verifier success (fixture)', async () => {
   const verifier = require('../dist/devnet'),
     original = verifier.verifyDevnet;
   const proofAddress = bs58.encode(Buffer.alloc(32, 7)),
-    boundWallet = c.repo.wallet('builder');
+    boundWallet = await c.repo.wallet('builder');
   const payload = { personId: 'builder', proofAddress };
   let args;
   try {
@@ -265,7 +283,7 @@ test('SAS integration passes the linked wallet and only promotes after verifier 
       throw Error('Chứng nhận thử không hợp lệ.');
     };
     assert.equal((await call('/admin/verify', payload, admin)).code, 422);
-    assert.equal(c.repo.person('builder').credential, 'demo');
+    assert.equal((await c.repo.person('builder')).credential, 'demo');
     verifier.verifyDevnet = async (...values) => {
       args = values;
     };
@@ -299,7 +317,7 @@ test('local grounded discovery handles beginner workshop, unmatched city, and at
 });
 test('calendar search uses Vietnam-local dates, explicit date ranges, and relative week/weekend', async () => {
   const reference = new Date('2026-11-28T17:15:00Z'); // Sunday 00:15 in Da Nang
-  const ids = async (query) => (await discover(query, c.state(), reference)).events.map((x) => x.id);
+  const ids = async (query) => (await discover(query, await c.state(), reference)).events.map((x) => x.id);
   assert.deepEqual(await ids('Sự kiện cuối tuần này'), []);
   assert.deepEqual(await ids('Sự kiện cuối tuần sau'), ['a']);
   assert.deepEqual(await ids('Từ ngày 06/12 đến 13/12'), ['b']);
@@ -325,16 +343,18 @@ test('model ranks only supplied public evidence; invalid IDs trigger local fallb
   process.env.GS_AI_BASE_URL = 'http://127.0.0.1:' + server.address().port + '/v1';
   process.env.GS_AI_MODEL = 'fixture';
   try {
-    const r = await discover('Sự kiện Solana', c.state());
+    const r = await discover('Sự kiện Solana', await c.state());
     assert.equal(r.mode, 'llm');
     assert.equal(r.events[0].id, 'b');
     assert.equal(path, '/v1/chat/completions');
     assert.ok(!JSON.stringify(payload).includes('@example.test'));
+    assert.equal((await call('/search', { query: 'Solana' })).json.mode, 'local');
+    assert.equal((await call('/search', { query: 'Solana' }, member)).json.mode, 'llm');
     good = false;
-    assert.equal((await discover('Workshop', c.state())).mode, 'local');
+    assert.equal((await discover('Workshop', await c.state())).mode, 'local');
     good = true;
     process.env.GS_AI_PROVIDER = 'ollama';
-    assert.equal((await discover('Workshop', c.state())).mode, 'llm');
+    assert.equal((await discover('Workshop', await c.state())).mode, 'llm');
     assert.equal(path, '/api/chat');
     assert.equal(payload.think, false);
   } finally {
@@ -346,12 +366,12 @@ test('model ranks only supplied public evidence; invalid IDs trigger local fallb
 });
 
 test('catalog persists metadata, orders cards, and scopes form and Luma actions to the selected event', async () => {
-  c.repo.run(
+  await c.repo.run(
     "INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?)",
     'city-form', 'Rust Clinic', 'form', '2026-11-01', 'TP. Hồ Chí Minh', 'Advanced',
     'Test Club', '["Rust","Workshop"]', 'Synthetic event',
   );
-  c.repo.run(
+  await c.repo.run(
     "INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?)",
     'city-luma', 'Du lịch dữ liệu', 'luma', '2026-11-01', 'Huế', 'Beginner',
     'Test Club', '["Data"]', 'Synthetic event',
@@ -360,7 +380,7 @@ test('catalog persists metadata, orders cards, and scopes form and Luma actions 
   assert.deepEqual(state.events.map((event) => event.id), ['city-form', 'city-luma', 'a', 'b']);
   assert.deepEqual(state.events[0].topics, ['Rust', 'Workshop']);
   const aHeat = state.events.find((event) => event.id === 'a').heat;
-  const bRegistration = c.repo.registration('b', 'builder');
+  const bRegistration = await c.repo.registration('b', 'builder');
   const score = state.people.find((p) => p.id === 'builder').score;
   for (let i = 0; i < 2; i++) {
     const registered = await call('/events/city-form/register', {}, builder);
@@ -381,21 +401,21 @@ test('catalog persists metadata, orders cards, and scopes form and Luma actions 
     assert.equal((await call('/events/' + id + '/samples', undefined, host)).code, 404);
   }
   assert.equal((await call('/events/a/preview', { csv }, host)).json.projectedHeat, aHeat + 1);
-  assert.equal(c.repo.byEmail('new@example.test'), undefined);
+  assert.equal(await c.repo.byEmail('new@example.test'), undefined);
   assert.equal((await call('/events/city-form/cancel', {}, member)).json.events[0].heat, score);
   for (let i = 0; i < 2; i++)
     assert.equal((await call('/events/city-form/cancel', {}, builder)).json.events[0].heat, 0);
-  assert.deepEqual(c.repo.registration('b', 'builder'), bRegistration);
-  assert.equal(c.repo.registration('city-luma', 'builder'), undefined);
-  assert.equal(c.repo.registration('unknown', 'builder'), undefined);
+  assert.deepEqual(await c.repo.registration('b', 'builder'), bRegistration);
+  assert.equal(await c.repo.registration('city-luma', 'builder'), undefined);
+  assert.equal(await c.repo.registration('unknown', 'builder'), undefined);
   assert.equal((await call('/state')).json.events.find((event) => event.id === 'a').heat, aHeat);
-  c.repo.run("UPDATE events SET title='Saved workshop' WHERE id='b'");
+  await c.repo.run("UPDATE events SET title='Saved workshop' WHERE id='b'");
   const reopened = new Repository(process.env.GS_DB_PATH);
   try {
-    assert.equal(reopened.events().find((event) => event.id === 'b').title, 'Saved workshop');
-    assert.equal(reopened.events().length, 4);
+    assert.equal((await reopened.events()).find((event) => event.id === 'b').title, 'Saved workshop');
+    assert.equal((await reopened.events()).length, 4);
   } finally {
-    reopened.db.close();
+    await reopened.close();
   }
   for (const city of ['TP. Hồ Chí Minh', 'Sài Gòn', 'TPHCM']) {
     const result = (await call('/search', { query: 'Workshop Rust nâng cao ở ' + city })).json;
@@ -404,9 +424,121 @@ test('catalog persists metadata, orders cards, and scopes form and Luma actions 
   }
   assert.deepEqual((await call('/search', { query: 'Workshop Rust ở Huế' })).json.events, []);
   assert.deepEqual((await call('/search', { query: 'Data ở Huế' })).json.events.map((e) => e.id), ['city-luma']);
-  c.repo.run("INSERT INTO people(id,name,email,public_name) VALUES('guest-test','Hoài An','guest@example.test',1)");
-  c.repo.run("INSERT INTO registrations(event,person,status,weight) VALUES('city-form','guest-test','approved',10)");
+  await c.repo.run("INSERT INTO people(id,name,email,public_name) VALUES('guest-test','Hoài An','guest@example.test',1)");
+  await c.repo.run("INSERT INTO registrations(event,person,status,weight) VALUES('city-form','guest-test','approved',10)");
   const named = (await call('/search', { query: 'Hoài An đăng ký sự kiện nào?' })).json;
   assert.deepEqual(named.events.map((e) => e.id), ['city-form']);
   assert.deepEqual(named.people.map((p) => p.id), ['guest-test']);
+});
+
+test('a new private member joins the workshop and returns to the same registration with demo login off', async () => {
+  process.env.GS_DEMO_LOGIN = 'off';
+  try {
+    const account = { name: '  Test Member  ', email: ' NewMember@Example.Test ', password: ' test password ' };
+    const auth = { email: 'newmember@example.test', password: account.password };
+    const initial = (await call('/state')).json.events.find((event) => event.id === 'b');
+    const signup = await call('/auth/signup', account);
+    assert.equal(signup.code, 200);
+    assert.ok(signup.cookie);
+    const person = signup.json.currentUser;
+    assert.equal(person.email, auth.email);
+    assert.equal(person.name, 'Test Member');
+    assert.equal(person.role, 'member');
+    assert.equal(person.score, 1);
+    assert.equal(signup.json.demoEnabled, false);
+    assert.equal((await call('/auth/demo', { persona: 'member' })).code, 403);
+
+    for (let i = 0; i < 2; i++) {
+      const registered = await call('/events/b/register', {}, signup.cookie);
+      assert.equal(registered.code, 200);
+      const workshop = registered.json.events.find((event) => event.id === 'b');
+      assert.equal(workshop.heat, initial.heat + 1);
+      assert.equal(workshop.registrationCount, initial.registrationCount + 1);
+      assert.equal(workshop.registrations.find((r) => r.personId === person.id).status, 'approved');
+    }
+    const guest = JSON.stringify((await call('/state')).json);
+    for (const value of [person.id, auth.email, person.name, account.password]) assert.ok(!guest.includes(value));
+    assert.equal((await call('/admin/grant', { personId: 'builder' }, signup.cookie)).code, 403);
+    assert.equal((await call('/auth/login', { ...auth, password: 'wrong password' }, signup.cookie)).code, 401);
+    assert.equal((await call('/state', undefined, signup.cookie)).json.currentUser.id, person.id);
+    assert.equal((await call('/auth/logout', {}, signup.cookie)).code, 200);
+    assert.equal((await call('/state', undefined, signup.cookie)).json.currentUser, null);
+
+    const back = await call('/auth/login', auth);
+    assert.equal(back.code, 200);
+    assert.notEqual(back.cookie, signup.cookie);
+    assert.equal(back.json.currentUser.id, person.id);
+    const workshop = (await call('/state', undefined, back.cookie)).json.events.find((event) => event.id === 'b');
+    assert.equal(workshop.registrations.find((r) => r.personId === person.id).status, 'approved');
+  } finally {
+    delete process.env.GS_DEMO_LOGIN;
+  }
+});
+
+test('signup validates the input and only creates credentials for an unused email', async () => {
+  const account = { name: 'Public Test', email: 'signup-test@example.test', password: 'fixture pass' };
+  for (const invalid of [
+    { name: ' ' }, { name: 'x'.repeat(161) }, { email: 'invalid' }, { email: 'e'.repeat(250) + '@example.test' },
+    { password: '1234567' }, { password: 'p'.repeat(129) }, { publicProfile: 'false' },
+    { role: 'admin' }, { score: 55 }, { personId: 'builder' },
+  ]) {
+    assert.equal((await call('/auth/signup', { ...account, ...invalid })).code, 400);
+  }
+  assert.equal(await c.repo.byEmail(account.email), undefined);
+  const importedEmail = 'imported-account-test@example.test';
+  const csv = 'Name,Email,Approval Status\nGuest,' + importedEmail + ',approved';
+  assert.equal((await call('/events/a/import', { csv }, host)).code, 200);
+  for (const email of [importedEmail, 'ADMIN@example.test']) {
+    assert.equal((await call('/auth/signup', { ...account, email })).code, 409);
+    assert.equal((await call('/auth/login', { email, password: account.password })).code, 401);
+  }
+
+  const attempts = await Promise.all([
+    call('/auth/signup', { ...account, publicProfile: true }),
+    call('/auth/signup', { ...account, email: account.email.toUpperCase(), publicProfile: true }),
+  ]);
+  assert.deepEqual(attempts.map((r) => r.code).sort(), [200, 409]);
+  const person = attempts.find((r) => r.code === 200).json.currentUser;
+  const guest = (await call('/state')).json;
+  assert.equal(guest.people.find((p) => p.id === person.id).name, account.name);
+  assert.ok(!JSON.stringify(guest).includes(account.email));
+  assert.ok(!JSON.stringify(guest).includes(account.password));
+
+  const other = await call('/auth/signup', { ...account, email: 'another-account@example.test' });
+  assert.equal(other.code, 200);
+  const stored = (id) => c.repo.one('SELECT salt,hash FROM account_passwords WHERE person=?', id);
+  assert.notDeepEqual((await stored(person.id)).salt, (await stored(other.json.currentUser.id)).salt);
+  assert.notDeepEqual((await stored(person.id)).hash, (await stored(other.json.currentUser.id)).hash);
+});
+
+test('a session write failure rolls back signup and preserves the previous session', async () => {
+  const cookie = await login('friend');
+  const account = { name: 'Rollback Test', email: 'rollback@example.test', password: 'fixture pass' };
+  const counts = () => c.repo.one('SELECT (SELECT count(*) FROM people) AS people, count(*) AS passwords FROM account_passwords');
+  const before = await counts();
+  await c.repo.exec("CREATE TEMP TRIGGER refuse_session BEFORE INSERT ON sessions BEGIN SELECT RAISE(ABORT,'fixture'); END");
+  try {
+    assert.equal((await call('/auth/signup', account, cookie)).code, 500);
+  } finally {
+    await c.repo.exec('DROP TRIGGER refuse_session');
+  }
+  assert.equal(await c.repo.byEmail(account.email), undefined);
+  assert.deepEqual(await counts(), before);
+  assert.equal((await call('/state', undefined, cookie)).json.currentUser.id, 'friend');
+});
+
+
+test('daily AI quota serializes concurrent requests and enforces the global budget', async () => {
+  const repo = new Repository(':memory:');
+  try {
+    const onePerson = await Promise.all(Array.from({ length: 12 }, () => repo.takeSearchQuota('one')));
+    assert.equal(onePerson.filter(Boolean).length, 10);
+    const remaining = await Promise.all(
+      Array.from({ length: 194 }, (_, i) => repo.takeSearchQuota('other-' + i)),
+    );
+    assert.equal(remaining.filter(Boolean).length, 190);
+    assert.equal(await repo.takeSearchQuota('unused'), false);
+  } finally {
+    await repo.close();
+  }
 });

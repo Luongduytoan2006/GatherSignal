@@ -1,0 +1,1 @@
+Vercel cùng domain phục vụ UI và API. Postgres qua driver pg, giữ adapters SQLite local. Kiểm tra TLS và đường gọi model riêng. Seed chỉ dữ liệu giả vào schema riêng. Hạn mức server-side, dự phòng tìm kiếm cục bộ khi Gateway lỗi.

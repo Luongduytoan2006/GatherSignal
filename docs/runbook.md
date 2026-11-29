@@ -58,3 +58,11 @@ Thêm địa chỉ trang Luma thật cho Build Day vào biến `VITE_LUMA_EVENT_
 Với Ollama, cài và chạy model trên máy rồi thêm `GS_AI_PROVIDER=ollama`, `GS_AI_BASE_URL=http://127.0.0.1:11434/v1` và `GS_AI_MODEL=qwen3:8b` vào `backend/.env.local`. Khởi động lại API. Backend lọc kết quả theo dữ liệu công khai và nhờ mô hình sắp hạng. Nếu mô hình chưa sẵn sàng, giao diện dùng kết quả tìm kiếm cục bộ.
 
 Chạy `node scripts/acceptance.mjs` từ gốc repo sau khi build backend để kiểm tra toàn bộ chuỗi điểm qua HTTP. Lệnh khởi chạy API trên cổng tự chọn với cơ sở dữ liệu tạm và giữ nguyên dữ liệu trình diễn.
+
+## Bản demo công khai
+
+Mở [GatherSignal trên Vercel](https://gathersignal.vercel.app). Từ cửa sổ riêng tư, mở **Workshop chào thành viên mới → Tạo tài khoản**. Quay lại Workshop, bấm **Xác nhận đăng ký**, rồi tải lại để kiểm tra đăng ký còn lưu. Tài khoản mới bắt đầu với 1 điểm. Menu đổi vai demo dùng trong bản localhost.
+
+Production lưu dữ liệu trong schema PostgreSQL `gathersignal`. Cấu hình `DATABASE_URL`, `GS_DEMO_LOGIN=off`, `GS_AI_BASE_URL`, `GS_AI_MODEL` và `GS_AI_TOKEN` trong dashboard. Để seed một database demo mới, build backend, đặt `DATABASE_URL` và chạy `node backend/scripts/seed-cloud.cjs` từ gốc repo. Chạy lại giữ các bản ghi đã có.
+
+AI chỉ xếp hạng dữ liệu công khai phù hợp với câu hỏi hiện tại. Giới hạn 10 lượt gọi mỗi tài khoản/ngày và 200 lượt toàn bản demo/ngày, tính theo UTC. Khách và các truy vấn vượt giới hạn dùng tìm kiếm theo quy tắc. Tìm kiếm theo quy tắc cũng hoạt động khi nhà cung cấp model chưa sẵn sàng.

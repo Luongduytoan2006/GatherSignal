@@ -1,0 +1,42 @@
+﻿[
+  {
+    "slug": "kg6orjuw",
+    "title": "Superteam CM Badminton",
+    "date": "2026-11-10",
+    "city": "Chiang Mai",
+    "club": "Superteam Thailand",
+    "level": "Beginner",
+    "topics": ["Solana", "Meetup"],
+    "description": "Buổi gặp cộng đồng kết hợp chơi cầu lông tại Green Hill Badminton, Chiang Mai."
+  },
+  {
+    "slug": "pjlu2inf",
+    "title": "Solana For Students - Vietnam",
+    "date": "2026-11-12",
+    "city": "Online · Việt Nam",
+    "club": "Dev3pack và Superteam Vietnam",
+    "level": "Beginner",
+    "topics": ["Solana", "Students", "Workshop"],
+    "description": "Buổi trực tuyến giới thiệu cơ hội học, xây sản phẩm và tham gia cộng đồng Solana cho sinh viên Việt Nam."
+  },
+  {
+    "slug": "superteam-cn1a",
+    "title": "Supersecret Coffee Meetup",
+    "date": "2026-11-29",
+    "city": "Bangkok",
+    "club": "Superteam Thailand",
+    "level": "Beginner",
+    "topics": ["Solana", "Meetup", "Networking"],
+    "description": "Buổi cà phê kết nối cộng đồng Superteam Thailand tại Bangkok."
+  },
+  {
+    "slug": "5ultysfh",
+    "title": "SuperteamTR x Dev3pack: University Hackathon Bursa Demo Day",
+    "date": "2026-11-29",
+    "city": "Bursa",
+    "club": "Superteam Türkiye",
+    "level": "Intermediate",
+    "topics": ["Solana", "Hackathon", "Demo Day"],
+    "description": "Sinh viên trình diễn dự án Solana, chia sẻ sản phẩm và nhận phản hồi tại Demo Day ở Bursa."
+  }
+]

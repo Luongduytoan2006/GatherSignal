@@ -1,0 +1,1 @@
+UI đăng ký từ lịch và từ trang sự kiện. POST /auth/signup {name,email,password,publicProfile?}, /auth/login {email,password}; trả state và cookie như phiên hiện hữu. Không đổi API form. Kiểm tra quyền, riêng tư, nhập lại và seed trên DB tách rồi kiểm thử E2E.

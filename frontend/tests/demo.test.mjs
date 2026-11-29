@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {createServer as createTcpServer} from 'node:net'
 import {createRequire} from 'node:module'
-import {generateKeyPairSync, sign} from 'node:crypto'
+import {generateKeyPairSync, randomUUID, sign} from 'node:crypto'
 import {existsSync} from 'node:fs'
 import {mkdir} from 'node:fs/promises'
 import path from 'node:path'
@@ -23,13 +23,13 @@ async function freePort() {
   return port
 }
 
-test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation use isolated real API', {timeout:120000}, async t=>{
+async function startBrowser(t,demoLogin) {
   const apiPort=await freePort()
   const frontendPort=await freePort()
   const apiUrl='http://127.0.0.1:'+apiPort
   const frontendUrl='http://127.0.0.1:'+frontendPort
   const apiProc=spawn(process.execPath,['dist/main.js'],{cwd:backend,windowsHide:true,stdio:'ignore',
-    env:{...process.env,NODE_ENV:'test',PORT:String(apiPort),GS_DB_PATH:':memory:',GS_DEMO_LOGIN:'on',
+    env:{...process.env,NODE_ENV:'test',PORT:String(apiPort),GS_DB_PATH:':memory:',GS_DEMO_LOGIN:demoLogin,
       GS_FRONTEND_PORT:String(frontendPort),GS_AI_BASE_URL:'',GS_AI_MODEL:'',GS_BUILDER_EMAIL:'builder@example.test',
       GS_MEMBER_EMAIL:'linh@example.test',GS_FRIEND_EMAIL:'friend@example.test',GS_HOST_EMAIL:'host@example.test',GS_ADMIN_EMAIL:'admin@example.test'}})
   t.after(()=>apiProc.kill())
@@ -48,6 +48,11 @@ test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation us
   assert.ok(executablePath,'Install Chrome or set CHROME_PATH to a local Chromium executable.')
   const browser=await chromium.launch({executablePath,headless:true})
   t.after(()=>browser.close())
+  return {browser,frontendUrl}
+}
+
+test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation use isolated real API', {timeout:120000}, async t=>{
+  const {browser,frontendUrl}=await startBrowser(t,'on')
   const page=await browser.newPage({viewport:{width:1440,height:960},colorScheme:'light',locale:'vi-VN'})
   page.setDefaultTimeout(6000)
   const errors=[]
@@ -171,5 +176,72 @@ test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation us
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='light')
   await page.locator('.event-row').first().waitFor()
   assert.equal(await page.locator('.row-numbers b').allTextContents().then(x=>x.join(',')),'57,0')
+  assert.deepEqual(errors,[])
+})
+
+test('a new member joins Workshop B and returns with the same private profile while demo login is off', {timeout:60000}, async t=>{
+  const {browser,frontendUrl}=await startBrowser(t,'off')
+  const page=await browser.newPage({viewport:{width:360,height:800},locale:'vi-VN'})
+  page.setDefaultTimeout(6000)
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  const email='new-member@example.test'
+  const password=randomUUID()
+  const name='Thành viên thử'
+  const drawer=page.getByRole('dialog')
+  const button=(label)=>drawer.getByRole('button',{name:label,exact:true})
+  const openWorkshop=()=>page.locator('.event-row').filter({hasText:'Solana Workshop'}).click()
+  const openAccount=()=>page.locator('.identity').click()
+  const close=()=>button('Đóng').click()
+  await page.goto(frontendUrl)
+  await page.getByRole('button',{name:'Tạo tài khoản',exact:true}).waitFor()
+  await openWorkshop()
+  await button('Tạo tài khoản').click()
+  assert.equal(await drawer.getByText('Chọn vai trò demo').count(),0)
+  assert.equal(await drawer.getByRole('checkbox',{name:'Công khai hồ sơ thành viên'}).isChecked(),false)
+  await drawer.getByLabel('Tên hiển thị').fill(name)
+  await drawer.getByLabel('Email',{exact:true}).fill(email)
+  await drawer.getByLabel('Mật khẩu',{exact:true}).fill(password)
+  await button('Tạo tài khoản').click()
+  await drawer.getByRole('heading',{name:'Solana Workshop',exact:true}).waitFor()
+  assert.equal(await drawer.getByLabel('Người đăng ký').inputValue(),name)
+  assert.equal(await drawer.getByLabel('Email của phiên này').inputValue(),email)
+  await button('Xác nhận đăng ký').click()
+  await button('Hủy đăng ký').waitFor()
+  assert.deepEqual(await drawer.locator('.metrics strong').allTextContents(),['1','1','0'])
+  await page.reload()
+  await openWorkshop()
+  await button('Hủy đăng ký').waitFor()
+  await close()
+  await openAccount()
+  await button('Xem hồ sơ của tôi').click()
+  await drawer.getByRole('heading',{name,exact:true}).waitFor()
+  assert.equal(await drawer.locator('.score-box strong').textContent(),'1')
+  await button('Quay lại').click()
+  await button('Đăng xuất').click()
+  await drawer.waitFor({state:'hidden'})
+
+  await page.getByRole('navigation').getByRole('button',{name:'Thành viên'}).click()
+  assert.equal(await page.locator('.person-card').filter({hasText:name}).count(),0)
+  await page.getByRole('navigation').getByRole('button',{name:'Khám phá'}).click()
+  await openWorkshop()
+  await drawer.getByText('1 khách ẩn danh').waitFor()
+  assert.equal(await drawer.getByText(name,{exact:true}).count(),0)
+  await button('Tạo tài khoản').click()
+  await drawer.getByLabel('Tên hiển thị').fill(name)
+  await drawer.getByLabel('Email',{exact:true}).fill(email)
+  await drawer.getByLabel('Mật khẩu',{exact:true}).fill(password)
+  await button('Tạo tài khoản').click()
+  await drawer.getByRole('alert').filter({hasText:/email/i}).waitFor()
+  await button('Đăng nhập').click()
+  await drawer.getByLabel('Email',{exact:true}).fill(email)
+  await drawer.getByLabel('Mật khẩu',{exact:true}).fill(randomUUID())
+  await button('Đăng nhập').click()
+  await drawer.getByRole('alert').filter({hasText:/mật khẩu/i}).waitFor()
+  await drawer.getByLabel('Mật khẩu',{exact:true}).fill(password)
+  await button('Đăng nhập').click()
+  await button('Hủy đăng ký').waitFor()
+  assert.deepEqual(await drawer.locator('.metrics strong').allTextContents(),['1','1','0'])
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
   assert.deepEqual(errors,[])
 })

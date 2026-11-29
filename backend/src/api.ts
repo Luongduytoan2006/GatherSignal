@@ -61,15 +61,16 @@ export class Api {
     return { ok: true };
   }
   @Get('passport-demo')
-  passportDemo() {
-    return passportChain().readPassport();
+  async passportDemo() {
+    const chain = await passportChain();
+    return chain.readPassport();
   }
   private async verifiedPassport(req: Request, body: unknown) {
     const person = await this.actor(req, 'member');
     if (person.id !== 'builder') throw new ForbiddenException('Chứng nhận mẫu này thuộc về tài khoản builder.');
     fields(body);
-    const chain = passportChain();
     try {
+      const chain = await passportChain();
       const proof = await chain.readPassport();
       await chain.verifyPassport(proof);
       return { person, proof };

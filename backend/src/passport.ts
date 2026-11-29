@@ -7,10 +7,9 @@ export interface SimulatedPassport {
   rank: 55;
 }
 
-// Node 24 runs the same ESM verifier as the independent Club B example.
-export function passportChain() {
-  return require('../chain/passport.mjs') as {
-    readPassport(): SimulatedPassport | Promise<SimulatedPassport>;
-    verifyPassport(proof: SimulatedPassport): Promise<unknown>;
-  };
+export function passportChain(): Promise<{
+  readPassport(): SimulatedPassport;
+  verifyPassport(proof: SimulatedPassport): Promise<unknown>;
+}> {
+  return require('../chain/load.cjs').passport();
 }

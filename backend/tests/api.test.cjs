@@ -156,7 +156,7 @@ test('Club B verifies a simulated Club A passport and freezes it only on the hol
   const adapter = require('../dist/passport');
   const loadChain = adapter.passportChain;
   try {
-    const chain = loadChain();
+    const chain = await loadChain();
     adapter.passportChain = () => ({ ...chain, readPassport: async () => ({ ...artifact.json, rank: 99 }) });
     for (const action of ['verify', 'register']) {
       assert.equal((await call(`${endpoint}/${action}`, {}, builder)).code, 422);

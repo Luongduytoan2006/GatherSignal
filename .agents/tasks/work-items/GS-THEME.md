@@ -16,7 +16,7 @@ Bộ chọn giao diện mở ngay dưới nút ở đầu trang, hiển thị r�
 
 ## Acceptance
 
-- [x] Danh sách nằm trong viewport và không làm dịch chuyển header trên desktop và điện thoại.
+- [x] Danh sách nằm trong viewport và không làm dịch chuyển header trên desktop và điện thoại. Nút chọn không che chữ GatherSignal ở độ rộng nhỏ.
 - [x] Dùng Tab và Enter để chọn, Escape để đóng và trả focus về nút. Bấm bên ngoài hoặc Tab ra ngoài đóng danh sách.
 - [x] Hiển thị lựa chọn hiện tại. Sáng/tối được áp dụng, giữ khi tải lại và có thể trở về chế độ theo thiết bị.
 
@@ -34,10 +34,13 @@ Bản `e8031f5` dùng một `select` trong suốt phủ lên biểu tượng. Tr
 ## Bằng chứng
 
 - `npm run build` đạt cho backend và frontend. `git diff --check` đạt.
-- `npm --prefix frontend test` đạt cả hai luồng Chrome với API và dữ liệu thử cô lập. Đã kiểm tra menu phiên khách ở 280, 360, 390, 700 và 1440 px. Menu phiên thành viên được kiểm tra ở 360 px. Các kiểm tra bao gồm vị trí, trạng thái hiện tại, Tab, Enter, Escape, bấm ra ngoài, đổi ba chế độ và tải lại.
+- `npm --prefix frontend test` đạt cả hai luồng Chrome với API và dữ liệu thử cô lập. Menu phiên khách được kiểm tra tại 280, 360, 390, 410, 421, 700 và 1440 px. Menu phiên thành viên được kiểm tra ở 360 px. Các kiểm tra bao gồm vị trí, trạng thái hiện tại, Tab, Enter, Escape, bấm ra ngoài, đổi ba chế độ và tải lại.
+- Vercel, GitHub CI và smoke test trên `gathersignal.vercel.app` đạt với commit `702a644`. Chrome kiểm tra bàn phím ở 1440 px, chạm ở 390 px, giữ giao diện sau tải lại và `/api/health` trả `200`.
 
 ## Log
 
 2026-11-29 · intake → ready → in-progress · xác định nguyên nhân ở cách browser render `select`, chốt dùng các nút trong panel định vị theo nút điều khiển.
 
 2026-11-29 · in-progress → review · build, kiểm thử Chrome và review diff đạt tại máy phát triển · chờ xác minh trên production và reviewer.
+
+2026-11-29 · review · kiểm tra ảnh production phát hiện nút chồng lên chữ GatherSignal trong header khách ở 390 px. Mở rộng breakpoint dùng hai hàng lên 420 px, chạy lại build và cả hai luồng Chrome với các điểm quanh breakpoint.

@@ -220,13 +220,16 @@ test('a new member joins Workshop B and returns with the same private profile wh
   const close=()=>button('Đóng').click()
   await page.goto(frontendUrl)
   await page.getByRole('button',{name:'Tạo tài khoản',exact:true}).waitFor()
+  await page.evaluate(()=>document.fonts.ready)
   const theme=page.getByRole('button',{name:'Giao diện',exact:true})
   const choices=page.getByRole('group',{name:'Chế độ giao diện'})
-  for(const width of [280,360,390,700,1440]){
+  for(const width of [280,360,390,410,421,700,1440]){
     await page.setViewportSize({width,height:800})
     const header=page.locator('.masthead')
     const headerBefore=await header.boundingBox()
     const trigger=await theme.boundingBox()
+    const wordmark=await page.locator('.brand > span').boundingBox()
+    assert.ok(trigger.y>=wordmark.y+wordmark.height||trigger.x>=wordmark.x+wordmark.width,`theme trigger clears the wordmark at ${width}px`)
     await theme.click()
     const menu=await choices.boundingBox()
     assert.ok(menu.x>=0&&menu.x+menu.width<=width,`menu fits the ${width}px viewport`)

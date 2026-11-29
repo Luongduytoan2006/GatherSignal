@@ -133,11 +133,18 @@ export default function App() {
   const openAccount=(mode:AccountMode)=>open({kind:'identity',mode})
   const switchAccountMode=(mode:AccountMode)=>{setError('');setPanels(s=>[...s.slice(0,-1),{kind:'identity',mode}])}
   const onSession=(next:State)=>{revision.current++;setState(next);setPanels(s=>s.slice(0,-1))}
+  const languageSwitch=<div className="language-switch" role="group" aria-label={lang==='vi'?'Ngôn ngữ':'Language'}>
+    {(['en','vi'] as const).map(code=><button key={code} type="button" lang={code}
+      aria-label={code==='en'?'Switch to English':'Chuyển sang Tiếng Việt'} aria-pressed={lang===code}
+      title={code==='en'?'English':'Tiếng Việt'} onClick={()=>{
+        if(lang===code)return
+        selectLanguage(code);setLang(code);setResults(null);setToast('');setError('')
+      }}>{code.toUpperCase()}</button>)}
+  </div>
   return <><header className="masthead"><div className="nav-inner">
     <button className="brand" aria-label={t("GatherSignal · Trang lịch")} onClick={()=>setPage('calendar')}><img src="/signal.svg" alt=""/><span>Gather<span>Signal</span></span></button>
     <nav aria-label={t("Điều hướng chính")}><button aria-current={page==='calendar'?'page':undefined} onClick={()=>setPage('calendar')}><Compass size={16}/>{t("Khám phá")}</button><button aria-current={page==='people'?'page':undefined} onClick={()=>setPage('people')}><Users size={16}/>{t("Thành viên")}</button>
-      <button type="button" className="language-switch" aria-label={lang==='vi'?'Switch to English':'Chuyển sang Tiếng Việt'}
-        onClick={()=>{const next=lang==='vi'?'en':'vi'; selectLanguage(next);setLang(next);setResults(null);setToast('');setError('')}}>{lang==='vi'?'EN':'VI'}</button></nav>
+      {languageSwitch}</nav>
     <div className={user?'nav-actions':'nav-actions guest-actions'}><ThemeControl theme={theme} onChange={setTheme}/>
     {!user&&<button className="text-btn login-entry" disabled={!state} onClick={()=>openAccount('login')}>{t("Đăng nhập")}</button>}
     <button className={'identity'+(user?'':' guest-account')} disabled={!state} onClick={()=>openAccount('signup')}><CircleUserRound size={17}/><span>{user?.name??t("Tạo tài khoản")}</span>{user&&<ChevronDown size={13}/>}</button>
@@ -151,7 +158,7 @@ export default function App() {
   </main>
   <footer className="site-footer"><span><img src="/signal.svg" alt=""/>GatherSignal</span><small>{lang==='vi'?'Lịch cộng đồng Solana':'Solana community calendar'}</small></footer>
   <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?t("Chi tiết sự kiện"):panel?.kind==='person'?t("Hồ sơ thành viên"):panel?.kind==='identity'?t("Tài khoản"):panel?.kind==='passport'?t("Chứng nhận builder"):t("Tìm kiếm")} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
-    <div className="drawer-inner"><div className="drawer-bar">{panels.length>1?<button className="text-btn" disabled={busy} onClick={back}><ArrowLeft size={16}/>{t("Quay lại")}</button>:<span><img src="/signal.svg" alt=""/>GatherSignal<ChevronRight size={12}/>{panel?.kind==='event'?t("Sự kiện"):panel?.kind==='person'?t("Thành viên"):panel?.kind==='search'?t("Khám phá"):panel?.kind==='passport'?t("Chứng nhận builder"):t("Tài khoản")}</span>}<button className="icon" aria-label={t("Đóng")} disabled={busy} onClick={close}><X size={19}/></button></div>
+    <div className="drawer-inner"><div className="drawer-bar">{panels.length>1?<button className="text-btn" disabled={busy} onClick={back}><ArrowLeft size={16}/>{t("Quay lại")}</button>:<span><img src="/signal.svg" alt=""/>GatherSignal<ChevronRight size={12}/>{panel?.kind==='event'?t("Sự kiện"):panel?.kind==='person'?t("Thành viên"):panel?.kind==='search'?t("Khám phá"):panel?.kind==='passport'?t("Chứng nhận builder"):t("Tài khoản")}</span>}{languageSwitch}<button className="icon" aria-label={t("Đóng")} disabled={busy} onClick={close}><X size={19}/></button></div>
     {toast&&panel&&<div className="drawer-status" role="status"><Check size={14}/>{toast}</div>}
     {error&&<p className="error floating-error" role="alert">{error}</p>}
     <div className="drawer-body" ref={pane} key={panel?.kind+(panel&&'id'in panel?panel.id:panel?.kind==='identity'?panel.mode:'')}>

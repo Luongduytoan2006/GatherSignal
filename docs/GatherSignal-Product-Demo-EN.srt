@@ -1,0 +1,251 @@
+1
+00:00:00,724 --> 00:00:04,911
+An led a workshop at one club. How can the next club recognize that work?
+
+2
+00:00:05,425 --> 00:00:08,802
+Let me show you how GatherSignal connects event
+
+3
+00:00:08,802 --> 00:00:12,179
+registration with credentials that other organizers can check.
+
+4
+00:00:14,170 --> 00:00:17,218
+We'll start on the calendar. Open an event that interests you
+
+5
+00:00:17,218 --> 00:00:18,880
+and look at its hot score.
+
+6
+00:00:19,374 --> 00:00:23,205
+Two events can have the same number of guests and still have different scores.
+
+7
+00:00:23,684 --> 00:00:26,388
+The breakdown shows how much each registration contributes.
+
+8
+00:00:26,388 --> 00:00:30,783
+It gives us a sense of who's coming before we decide to join.
+
+9
+00:00:32,778 --> 00:00:35,586
+Let's try that as someone joining for the first time.
+
+10
+00:00:36,060 --> 00:00:39,181
+I'll enter a name, an email address and a password.
+
+11
+00:00:39,181 --> 00:00:42,302
+I can also choose whether to make my profile public.
+
+12
+00:00:42,847 --> 00:00:46,000
+Once I'm signed in, I start with one reputation point.
+
+13
+00:00:46,000 --> 00:00:49,153
+I can already use the site with just this account.
+
+14
+00:00:51,141 --> 00:00:54,386
+Now I'll open my profile and connect a wallet.
+
+15
+00:00:54,386 --> 00:00:57,632
+For this recording, I'm using a disposable demo wallet.
+
+16
+00:00:58,177 --> 00:01:02,000
+GatherSignal gives me a fresh message to sign. When I approve it,
+
+17
+00:01:02,000 --> 00:01:04,867
+the app checks the signature against my public key.
+
+18
+00:01:05,350 --> 00:01:09,778
+That proves I control this wallet. Signing this message moves no tokens.
+
+19
+00:01:11,782 --> 00:01:15,076
+Now let's switch to An, the builder from our opening example.
+
+20
+00:01:15,582 --> 00:01:18,932
+From the account menu, I'll open my profile.
+
+21
+00:01:18,932 --> 00:01:21,445
+Here's An's builder milestone of fifty-five,
+
+22
+00:01:21,445 --> 00:01:23,957
+with the attendance bonus listed separately.
+
+23
+00:01:24,451 --> 00:01:26,440
+This reputation belongs to An's profile,
+
+24
+00:01:26,440 --> 00:01:29,754
+so another event can use it when An signs up.
+
+25
+00:01:31,716 --> 00:01:35,142
+Where does a milestone come from? Here's the administrator's view.
+
+26
+00:01:35,611 --> 00:01:38,179
+The admin reviews what a builder contributed,
+
+27
+00:01:38,179 --> 00:01:40,747
+records the reason, and grants the milestone.
+
+28
+00:01:41,251 --> 00:01:45,919
+That makes it possible to recognize someone who has already done the work.
+
+29
+00:01:45,919 --> 00:01:50,587
+This is an admin decision. Later, I'll show where community nominations could fit.
+
+30
+00:01:52,545 --> 00:01:55,265
+Here's what happens when two clubs are involved.
+
+31
+00:01:55,265 --> 00:01:59,004
+Club A signed a credential saying An led a Solana workshop.
+
+32
+00:01:59,507 --> 00:02:02,458
+Open the proof and you can inspect the issuer,
+
+33
+00:02:02,458 --> 00:02:04,426
+the recipient, and the transaction signature.
+
+34
+00:02:04,917 --> 00:02:08,467
+Club B trusts Club A's key and checks the evidence.
+
+35
+00:02:08,467 --> 00:02:13,082
+The signed transaction ran in a local simulation of Solana for this demo.
+
+36
+00:02:14,982 --> 00:02:19,116
+With the credential verified, I'll register An for the Solana workshop.
+
+37
+00:02:19,643 --> 00:02:22,689
+An has no attendance bonus in this example,
+
+38
+00:02:22,689 --> 00:02:26,116
+so the event gains fifty-five hot points, exactly once.
+
+39
+00:02:26,665 --> 00:02:30,230
+Now I'll open the event and cancel the registration.
+
+40
+00:02:30,230 --> 00:02:35,378
+The event loses those fifty-five points, and An keeps the same personal milestone.
+
+41
+00:02:37,362 --> 00:02:40,468
+What if the host already takes registrations on Luma?
+
+42
+00:02:40,919 --> 00:02:45,887
+The host can export a guest list as a CSV file, then preview it here.
+
+43
+00:02:45,887 --> 00:02:47,874
+We can check which guests registered
+
+44
+00:02:47,874 --> 00:02:50,855
+and who actually checked in before confirming the import.
+
+45
+00:02:51,345 --> 00:02:55,865
+A first check-in at an event adds one tenth of a point
+
+46
+00:02:55,865 --> 00:02:58,125
+toward future registrations. Importing that same
+
+47
+00:02:58,125 --> 00:03:00,386
+check-in again earns no extra points.
+
+48
+00:03:02,362 --> 00:03:05,938
+Let's find another workshop. I'll ask where I can learn about Solana.
+
+49
+00:03:06,422 --> 00:03:09,015
+GatherSignal suggests events from the public calendar.
+
+50
+00:03:09,015 --> 00:03:13,090
+I can select a suggestion and go straight to the event.
+
+51
+00:03:13,579 --> 00:03:16,343
+The app can also search those listings locally,
+
+52
+00:03:16,343 --> 00:03:20,145
+so the demo can still return suggestions without a language model.
+
+53
+00:03:22,091 --> 00:03:26,349
+On a phone, I can browse the same calendar and open an event with a tap.
+
+54
+00:03:26,883 --> 00:03:29,460
+Here, I can switch between English and Vietnamese
+
+55
+00:03:29,460 --> 00:03:32,037
+and keep exploring in the language I prefer.
+
+56
+00:03:34,028 --> 00:03:35,982
+Here's a feature we'd like to add next.
+
+57
+00:03:36,468 --> 00:03:40,847
+Imagine you watched someone mentor a team. You could nominate that mentor
+
+58
+00:03:40,847 --> 00:03:45,590
+and describe what you saw. Other people could share their own first-hand evidence.
+
+59
+00:03:46,100 --> 00:03:48,690
+The organizer would review those accounts
+
+60
+00:03:48,690 --> 00:03:53,007
+before awarding a milestone. Votes alone wouldn't grant reputation points.
+
+61
+00:03:54,966 --> 00:03:58,592
+That's GatherSignal. A builder can take recognition earned in one community
+
+62
+00:03:58,592 --> 00:04:01,229
+and put it to use in the next.
+
+63
+00:04:01,791 --> 00:04:03,699
+Thanks for spending a few minutes with us.

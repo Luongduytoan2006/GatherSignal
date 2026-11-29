@@ -4,7 +4,9 @@ Initiative [GS-MVP](ROADMAP.md#gs-mvp--demo-gathersignal)
 
 | ID | Work item | Owner | Reviewer | Trạng thái |
 | --- | --- | --- | --- | --- |
-| GS-THEME | [Bộ chọn giao diện ở đầu trang](work-items/GS-THEME.md) | Frontend | Điều phối MVP | review |
+| GS-PASSPORT | [Solana cross-club demo](work-items/GS-PASSPORT.md) | Integration | API + frontend | in-progress |
+| GS-LIVE | [Slide, demo và giao diện song ngữ](work-items/GS-LIVE.md) | Điều phối | Hướng dẫn demo | done |
+| GS-THEME | [Bộ chọn giao diện ở đầu trang](work-items/GS-THEME.md) | Frontend | Điều phối MVP | done |
 | GS-SHOWCASE | [CI/CD và cộng đồng Luma mô phỏng](work-items/GS-SHOWCASE.md) | Điều phối | CI/CD và dữ liệu | in-progress |
 | GS-DEPLOY | [Deploy demo cloud](work-items/GS-DEPLOY.md) | Điều phối | Backend và triển khai | live · AI Gateway chờ xác minh |
 | GS-JOIN | [Tạo tài khoản và đăng ký sự kiện](work-items/GS-JOIN.md) | Backend + Frontend | Điều phối | demo local sẵn sàng · chờ E2E |

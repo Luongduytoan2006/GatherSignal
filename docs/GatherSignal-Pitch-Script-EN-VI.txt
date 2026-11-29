@@ -1,0 +1,74 @@
+﻿Slide 1 — Product [0:00–0:15]
+
+Meet An. His GatherSignal account has 55 reputation points. Whether he joins Club A or Club B, he brings the same score. What did he do to earn it?
+
+Đây là An. Tài khoản GatherSignal của An có 55 điểm uy tín. Dù đến CLB A hay CLB B, An vẫn mang theo cùng 55 điểm ấy. Vậy An đã đóng góp gì để được công nhận?
+
+=================================================================================
+
+Slide 2 — Problem [0:15–0:32]
+
+An taught a workshop at Club A. When he signs up at Club B, the organizer sees his name, but his teaching experience is missing from the guest list.
+To confirm it, someone has to contact the old host again.
+
+An từng hướng dẫn workshop ở CLB A. Khi An đăng ký ở CLB B, ban tổ chức thấy tên An nhưng danh sách khách không thể hiện kinh nghiệm đó.
+Muốn xác nhận, họ lại phải liên hệ với người tổ chức buổi trước.
+
+=================================================================================
+
+Slide 3 — Solution [0:32–1:00]
+
+Club A signs a record of An’s workshop. At Club B, An uses the same account and shows that record. His reputation stays at 55.
+What makes it fast? Club B can check without waiting for a reply.
+What makes it verifiable? The signature covers the issuer, the builder and the rank.
+What makes it portable? Another club that trusts Club A can check the same file.
+
+CLB A ký xác nhận An từng hướng dẫn workshop. Sang CLB B, An dùng chính tài khoản đó và đưa chứng nhận cho ban tổ chức xem. Điểm uy tín của An vẫn là 55.
+Vì sao nhanh? CLB B kiểm tra được ngay, khỏi phải chờ CLB A trả lời.
+Vì sao kiểm chứng được? Chữ ký gắn bên cấp, người nhận và mốc điểm với nhau.
+Vì sao dùng được ở nơi khác? Một CLB khác tin CLB A có thể tự kiểm tra chính tệp đó.
+
+=================================================================================
+
+Slide 4 — Solana [1:00–1:10]
+
+We use Solana so Club B can check that Club A signed An’s pass and that his rank is still the one Club A awarded.
+
+Nhóm dùng Solana để CLB B kiểm tra được hai điều: chính CLB A đã ký chứng nhận cho An và mốc điểm trên đó vẫn đúng như lúc cấp.
+
+=================================================================================
+
+Slide 5 — Score [1:10–1:36]
+
+Why is a high score meaningful?
+Everyone starts at one point.
+Checking in events just add to you more 0.1 points, up to a 0.9 bonus.
+Higher ranks get harder to earn because they recognize larger contributions.
+Example: Think of helping one team get started is simple, but mentoring several teams until they ship their product is different.
+In this demo, An’s rank adds 55 points when he joins the event. -> It said that one people famous in community with 55 points join this event.
+
+Vì sao điểm cao lại có ý nghĩa? Ai cũng bắt đầu từ 1 điểm. Mỗi lần check-in ở một sự kiện mới chỉ cộng 0,1 điểm, tối đa 0,9 điểm tham dự. Mốc càng cao càng khó đạt vì nó ghi nhận đóng góp lớn hơn. Ví dụ, giúp một nhóm bắt đầu là một chuyện. Đồng hành với nhiều nhóm đến khi họ ra được sản phẩm là một mức đóng góp khác. Trong demo, khi An đăng ký, mốc của An đóng góp 55 điểm cho sự kiện.
+
+=================================================================================
+
+Slide 6 — Roadmap [1:36–2:04]
+
+Could a group of friends just boost each other? Here’s the review process we want to build. Before someone is considered for a higher rank, people from different groups have to describe what they saw that person contribute. An organizer checks those examples before approving the rank. Friends voting for each other would only get them so far.
+
+Nếu một nhóm bạn cứ đề cử qua lại để tăng điểm thì sao? Đây là quy trình nhóm muốn xây. Muốn được đưa ra xét mốc cao hơn, một người cần nhiều thành viên từ các nhóm khác nhau kể lại đóng góp mà họ trực tiếp chứng kiến. Ban tổ chức xem xét các ví dụ đó rồi mới duyệt mốc. Vì vậy, chỉ bình chọn qua lại trong một nhóm bạn thì chưa đủ để lên điểm.
+
+=================================================================================
+
+Slide 7 — Result [2:04–2:20]
+
+In our demo, the event went from 301 to 356 when An registered. His own score stayed at 55. If he cancels, the event loses those 55 points. An keeps his reputation.
+
+Trong demo, khi An đăng ký, điểm sự kiện tăng từ 301 lên 356. Điểm cá nhân của An vẫn là 55. Nếu An hủy, sự kiện giảm lại 55 điểm. An vẫn giữ nguyên uy tín trên tài khoản.
+
+=================================================================================
+
+Slide 8 — Team [2:20–2:53]
+
+We’re four third-year students from DUT in Da Nang. My goal is to help people in our community give each other credit. If someone helped you build your first project, I want you to be able to say, “They helped me,” and for that to count wherever they go next. And when that person signs up for a community event, others might say, “I’d love to meet them,” and sign up too. Thank you.
+
+Nhóm mình gồm bốn sinh viên năm ba của DUT tại Đà Nẵng. Mình muốn mọi người trong cộng đồng có thể ghi nhận đóng góp của nhau. Nếu có ai từng giúp bạn làm dự án đầu tay, mình muốn bạn có thể nói “Chính bạn ấy đã giúp mình”, và lời ghi nhận đó vẫn có giá trị khi người ấy đến một cộng đồng mới. Rồi khi người ấy đăng ký một sự kiện, những bạn khác có thể nghĩ “Mình muốn gặp người này” và cũng đăng ký tham gia. Cảm ơn mọi người.

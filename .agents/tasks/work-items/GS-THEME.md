@@ -1,6 +1,6 @@
 # GS-THEME · Bộ chọn giao diện ở đầu trang
 
-- Trạng thái `review`
+- Trạng thái `done`
 - Initiative GS-MVP
 - Owner Frontend
 - Reviewer Điều phối MVP
@@ -36,6 +36,7 @@ Bản `e8031f5` dùng một `select` trong suốt phủ lên biểu tượng. Tr
 - `npm run build` đạt cho backend và frontend. `git diff --check` đạt.
 - `npm --prefix frontend test` đạt cả hai luồng Chrome với API và dữ liệu thử cô lập. Menu phiên khách được kiểm tra tại 280, 360, 390, 410, 421, 700 và 1440 px. Menu phiên thành viên được kiểm tra ở 360 px. Các kiểm tra bao gồm vị trí, trạng thái hiện tại, Tab, Enter, Escape, bấm ra ngoài, đổi ba chế độ và tải lại.
 - Vercel, GitHub CI và smoke test trên `gathersignal.vercel.app` đạt với commit `702a644`. Chrome kiểm tra bàn phím ở 1440 px, chạm ở 390 px, giữ giao diện sau tải lại và `/api/health` trả `200`.
+- Commit `191800f` đã lên production. Chrome kiểm tra lại ở 1440 và 390 px, xác nhận nút và chữ GatherSignal không chồng lên nhau, menu nằm trong khung nhìn, cả ba chế độ có thể chọn và tùy chọn được giữ sau tải lại. Vercel và [GitHub CI](https://github.com/Luongduytoan2006/GatherSignal/actions/runs/46222853614/job/141221237395) đều đạt.
 
 ## Log
 
@@ -44,3 +45,5 @@ Bản `e8031f5` dùng một `select` trong suốt phủ lên biểu tượng. Tr
 2026-11-29 · in-progress → review · build, kiểm thử Chrome và review diff đạt tại máy phát triển · chờ xác minh trên production và reviewer.
 
 2026-11-29 · review · kiểm tra ảnh production phát hiện nút chồng lên chữ GatherSignal trong header khách ở 390 px. Mở rộng breakpoint dùng hai hàng lên 420 px, chạy lại build và cả hai luồng Chrome với các điểm quanh breakpoint.
+
+2026-11-29 · review → done · điều phối MVP review diff, trạng thái trợ năng và cách đóng menu. Kiểm thử desktop và mobile trên production đạt với `191800f`.

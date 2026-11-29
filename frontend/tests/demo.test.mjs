@@ -51,6 +51,33 @@ async function startBrowser(t,demoLogin) {
   return {browser,frontendUrl}
 }
 
+test('English presentation link, translated signup and language preference survive navigation and reload', {timeout:90000}, async t=>{
+  const {browser,frontendUrl}=await startBrowser(t,'off')
+  const page=await browser.newPage({viewport:{width:390,height:844}})
+  await page.goto(frontendUrl+'/?lang=en')
+  await page.getByRole('heading',{name:'Event calendar.'}).waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'),'en')
+  await page.locator('.event-row').filter({hasText:'Solana Workshop'}).first().click()
+  const panel=page.getByRole('dialog')
+  await panel.getByRole('button',{name:'Create account'}).click()
+  await panel.getByLabel('Display name').fill('Mai Anh')
+  await panel.getByLabel('Email',{exact:true}).fill(randomUUID()+'@example.test')
+  await panel.getByLabel('Password',{exact:true}).fill(randomUUID())
+  await panel.getByRole('button',{name:'Create account'}).click()
+  await panel.getByRole('button',{name:'Confirm registration'}).click()
+  await panel.getByRole('button',{name:'Cancel registration'}).waitFor()
+  assert.deepEqual(await panel.locator('.metrics strong').allTextContents(),['1','1','0'])
+  await panel.getByRole('button',{name:'Close'}).click()
+  await page.getByRole('button',{name:'Chuyển sang Tiếng Việt'}).click()
+  await page.getByRole('heading',{name:'Lịch sự kiện.'}).waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('lang'),'vi')
+  await page.getByRole('button',{name:'Switch to English'}).click()
+  await page.goto(frontendUrl)
+  await page.getByRole('heading',{name:'Event calendar.'}).waitFor()
+  await page.locator('.event-row').filter({hasText:'Solana Workshop'}).first().click()
+  await panel.getByRole('button',{name:'Cancel registration'}).waitFor()
+})
+
 test('calendar, Luma snapshots, profile, wallet proof and Club B cancellation use isolated real API', {timeout:120000}, async t=>{
   const {browser,frontendUrl}=await startBrowser(t,'on')
   const page=await browser.newPage({viewport:{width:1440,height:960},colorScheme:'light',locale:'vi-VN'})

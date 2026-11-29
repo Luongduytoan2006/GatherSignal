@@ -1,3 +1,4 @@
+import { t } from './locale'
 import { FileText, Sparkle } from 'lucide-react'
 import { sourceName, type CommunityEvent } from './api'
 
@@ -18,5 +19,5 @@ export function EventArt({event,className}: {event:CommunityEvent;className:stri
 
 export function SourceTag({event,showClub=false}: {event:CommunityEvent;showClub?:boolean}) {
   return <span className={'chip '+event.source}>{event.source==='luma'?<Sparkle size={11}/>:<FileText size={10}/>}
-    {sourceName(event)}{event.id.startsWith('luma-demo-') && ' · Mô phỏng'}{showClub && ' · '+event.club}</span>
+    {sourceName(event)}{event.id.startsWith('luma-demo-') && ' '+t("· Mô phỏng")}{showClub && ' · '+event.club}</span>
 }

@@ -233,10 +233,12 @@ export class Api {
   @Post('search')
   @HttpCode(200)
   async search(@Req() req: Request, @Body() body: unknown) {
-    const { query } = fields(body, 'query');
+    const { query, language = 'vi' } = fields(body, 'query', 'language');
+    if (language !== 'vi' && language !== 'en')
+      throw new BadRequestException('Ngôn ngữ tìm kiếm không được hỗ trợ.');
     const repo = this.community.repo;
     const actor = await repo.session(token(req));
     return discover(query, await this.community.state(), new Date(),
-      async () => Boolean(actor && await repo.takeSearchQuota(actor.id)));
+      async () => Boolean(actor && await repo.takeSearchQuota(actor.id)), language);
   }
 }

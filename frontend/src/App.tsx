@@ -1,3 +1,4 @@
+import { language, selectLanguage, t } from './locale'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleUserRound, Compass, Laptop, Moon, Radio, Search, Sun, Users, X } from 'lucide-react'
 import { Profile, SearchPanel } from './Actions'
@@ -41,13 +42,13 @@ function ThemeControl({theme,onChange}:{theme:Theme;onChange:(theme:Theme)=>void
   return <div className="theme-picker" ref={control}
     onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}
     onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();close()}}}>
-    <button type="button" className="theme-control" ref={trigger} aria-label="Giao diện" aria-expanded={open}
+    <button type="button" className="theme-control" ref={trigger} aria-label={t("Giao diện")} aria-expanded={open}
       aria-controls="theme-options" onClick={()=>{trigger.current?.focus();setOpen(!open)}}><Icon size={16}/></button>
-    <div className="theme-options" id="theme-options" role="group" aria-label="Chế độ giao diện" hidden={!open}>
+    <div className="theme-options" id="theme-options" role="group" aria-label={t("Chế độ giao diện")} hidden={!open}>
       {(Object.keys(themes) as Theme[]).map(value=>{
         const {label,Icon:OptionIcon}=themes[value]
         return <button type="button" key={value} aria-pressed={theme===value} onClick={()=>{onChange(value);close()}}>
-          <OptionIcon size={16}/><span>{label}</span>{theme===value&&<Check size={15}/>}
+          <OptionIcon size={16}/><span>{t(label)}</span>{theme===value&&<Check size={15}/>}
         </button>
       })}
     </div>
@@ -56,6 +57,7 @@ function ThemeControl({theme,onChange}:{theme:Theme;onChange:(theme:Theme)=>void
 
 export default function App() {
   const [state,setState]=useState<State|null>(null)
+  const [lang,setLang]=useState(language)
   const [page,setPage]=useState<'calendar'|'people'>('calendar')
   const [panels,setPanels]=useState<Panel[]>([])
   const [theme,setTheme]=useState<Theme>(themeChoice)
@@ -110,7 +112,7 @@ export default function App() {
   const run=async(work:()=>Promise<void>)=>{
     if(lock.current)return
     lock.current=true;setBusy(true);setError('')
-    try{await work()}catch(e){setError(e instanceof Error?e.message:'Có lỗi khi thực hiện. Hãy thử lại.')}
+    try{await work()}catch(e){setError(e instanceof Error?e.message:t("Có lỗi khi thực hiện. Hãy thử lại."))}
     finally{lock.current=false;setBusy(false)}
   }
   const demoEnabled=localDemo&&state?.demoEnabled===true
@@ -124,22 +126,24 @@ export default function App() {
   const switchAccountMode=(mode:AccountMode)=>{setError('');setPanels(s=>[...s.slice(0,-1),{kind:'identity',mode}])}
   const onSession=(next:State)=>{revision.current++;setState(next);setPanels(s=>s.slice(0,-1))}
   return <><header className="masthead"><div className="nav-inner">
-    <button className="brand" aria-label="GatherSignal · Trang lịch" onClick={()=>setPage('calendar')}><img src="/signal.svg" alt=""/><span>Gather<span>Signal</span></span></button>
-    <nav aria-label="Điều hướng chính"><button aria-current={page==='calendar'?'page':undefined} onClick={()=>setPage('calendar')}><Compass size={16}/>Khám phá</button><button aria-current={page==='people'?'page':undefined} onClick={()=>setPage('people')}><Users size={16}/>Thành viên</button></nav>
+    <button className="brand" aria-label={t("GatherSignal · Trang lịch")} onClick={()=>setPage('calendar')}><img src="/signal.svg" alt=""/><span>Gather<span>Signal</span></span></button>
+    <nav aria-label={t("Điều hướng chính")}><button aria-current={page==='calendar'?'page':undefined} onClick={()=>setPage('calendar')}><Compass size={16}/>{t("Khám phá")}</button><button aria-current={page==='people'?'page':undefined} onClick={()=>setPage('people')}><Users size={16}/>{t("Thành viên")}</button>
+      <button type="button" className="language-switch" aria-label={lang==='vi'?'Switch to English':'Chuyển sang Tiếng Việt'}
+        onClick={()=>{const next=lang==='vi'?'en':'vi'; selectLanguage(next);setLang(next);setResults(null);setToast('');setError('')}}>{lang==='vi'?'EN':'VI'}</button></nav>
     <div className={user?'nav-actions':'nav-actions guest-actions'}><ThemeControl theme={theme} onChange={setTheme}/>
-    {!user&&<button className="text-btn login-entry" disabled={!state} onClick={()=>openAccount('login')}>Đăng nhập</button>}
-    <button className={'identity'+(user?'':' guest-account')} disabled={!state} onClick={()=>openAccount('signup')}><CircleUserRound size={17}/><span>{user?.name??'Tạo tài khoản'}</span>{user&&<ChevronDown size={13}/>}</button>
+    {!user&&<button className="text-btn login-entry" disabled={!state} onClick={()=>openAccount('login')}>{t("Đăng nhập")}</button>}
+    <button className={'identity'+(user?'':' guest-account')} disabled={!state} onClick={()=>openAccount('signup')}><CircleUserRound size={17}/><span>{user?.name??t("Tạo tài khoản")}</span>{user&&<ChevronDown size={13}/>}</button>
     </div>
   </div></header>
-  <main className="shell">{bootError&&<div className="error banner" role="alert">{bootError}<button className="text-btn" onClick={()=>void refresh().catch(e=>setBootError(e.message))}>Thử lại</button></div>}
-    {!state&&!bootError&&<div className="loading" role="status">Đang tải lịch cộng đồng…</div>}
+  <main className="shell">{bootError&&<div className="error banner" role="alert">{bootError}<button className="text-btn" onClick={()=>void refresh().catch(e=>setBootError(e.message))}>{t("Thử lại")}</button></div>}
+    {!state&&!bootError&&<div className="loading" role="status">{t("Đang tải lịch cộng đồng…")}</div>}
     {state && (page==='calendar'?<Calendar events={state.events} openEvent={openEvent} openSearch={()=>open({kind:'search'})}/>:<>
-      <div className="page-heading"><div><div className="eyebrow"><Radio size={14}/>CỘNG ĐỒNG SOLANA</div><h1>Thành viên<span>.</span></h1><p>Những thành viên đã chọn công khai hồ sơ ảnh hưởng của mình.</p></div><button className="secondary" onClick={()=>open({kind:'search'})}><Search size={16}/>Tìm với AI</button></div>
-      <div className="people-grid">{[...state.people].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'vi')).map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>Điểm ảnh hưởng</span><b>{number(p.score)}</b></div></button>)}</div></>)}
+      <div className="page-heading"><div><div className="eyebrow"><Radio size={14}/>{t("CỘNG ĐỒNG SOLANA")}</div><h1>{t("Thành viên")}<span>.</span></h1><p>{t("Những thành viên đã chọn công khai hồ sơ ảnh hưởng của mình.")}</p></div><button className="secondary" onClick={()=>open({kind:'search'})}><Search size={16}/>{t("Tìm với AI")}</button></div>
+      <div className="people-grid">{[...state.people].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,lang)).map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>{t("Điểm ảnh hưởng")}</span><b>{number(p.score)}</b></div></button>)}</div></>)}
   </main>
-  <footer className="site-footer"><span><img src="/signal.svg" alt=""/>GatherSignal</span><small>Solana community calendar</small></footer>
-  <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?'Chi tiết sự kiện':panel?.kind==='person'?'Hồ sơ thành viên':panel?.kind==='identity'?'Tài khoản':'Tìm kiếm'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
-    <div className="drawer-inner"><div className="drawer-bar">{panels.length>1?<button className="text-btn" disabled={busy} onClick={back}><ArrowLeft size={16}/>Quay lại</button>:<span><img src="/signal.svg" alt=""/>GatherSignal<ChevronRight size={12}/>{panel?.kind==='event'?'Sự kiện':panel?.kind==='person'?'Thành viên':panel?.kind==='search'?'Khám phá':'Tài khoản'}</span>}<button className="icon" aria-label="Đóng" disabled={busy} onClick={close}><X size={19}/></button></div>
+  <footer className="site-footer"><span><img src="/signal.svg" alt=""/>GatherSignal</span><small>{lang==='vi'?'Lịch cộng đồng Solana':'Solana community calendar'}</small></footer>
+  <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?t("Chi tiết sự kiện"):panel?.kind==='person'?t("Hồ sơ thành viên"):panel?.kind==='identity'?t("Tài khoản"):t("Tìm kiếm")} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
+    <div className="drawer-inner"><div className="drawer-bar">{panels.length>1?<button className="text-btn" disabled={busy} onClick={back}><ArrowLeft size={16}/>{t("Quay lại")}</button>:<span><img src="/signal.svg" alt=""/>GatherSignal<ChevronRight size={12}/>{panel?.kind==='event'?t("Sự kiện"):panel?.kind==='person'?t("Thành viên"):panel?.kind==='search'?t("Khám phá"):t("Tài khoản")}</span>}<button className="icon" aria-label={t("Đóng")} disabled={busy} onClick={close}><X size={19}/></button></div>
     {toast&&panel&&<div className="drawer-status" role="status"><Check size={14}/>{toast}</div>}
     {error&&<p className="error floating-error" role="alert">{error}</p>}
     <div className="drawer-body" ref={pane} key={panel?.kind+(panel&&'id'in panel?panel.id:panel?.kind==='identity'?panel.mode:'')}>

@@ -314,6 +314,18 @@ test('local grounded discovery handles beginner workshop, unmatched city, and at
     ['a'],
   );
   assert.equal((await call('/search', { query: ' ' })).code, 400);
+  const english = await call('/search', { query: 'Solana workshops for beginners in Danang', language: 'en' });
+  assert.equal(english.code, 200);
+  assert.deepEqual(english.json.events.map(e => e.id), ['b']);
+  assert.match(english.json.answer, /^Found 1 matching event\./);
+  assert.match(english.json.events[0].reason, /Beginner · Hot score/);
+  const named = await call('/search', { query: 'Which events is An attending?', language: 'en' });
+  assert.deepEqual(named.json.events.map(e => e.id), ['a']);
+  assert.match(named.json.people[0].reason, /Solana profile/);
+  assert.deepEqual((await call('/search', { query: 'Find an event', language: 'en' })).json.events.map(e => e.id).sort(), ['a','b']);
+  assert.match((await call('/search', { query: 'workshops in Hanoi', language: 'en' })).json.answer, /^No events match/);
+  assert.match((await call('/search', { query: ' ', language: 'en' })).json.message, /500 characters/);
+  assert.equal((await call('/search', { query: 'Solana', language: [] })).code, 400);
 });
 test('calendar search uses Vietnam-local dates, explicit date ranges, and relative week/weekend', async () => {
   const reference = new Date('2026-11-28T17:15:00Z'); // Sunday 00:15 in Da Nang
@@ -323,6 +335,20 @@ test('calendar search uses Vietnam-local dates, explicit date ranges, and relati
   assert.deepEqual(await ids('Từ ngày 06/12 đến 13/12'), ['b']);
   assert.deepEqual(await ids('Ngày 2026-12-05'), ['a']);
   assert.deepEqual(await ids('Tháng 11'), []);
+});
+test('English search translates bundled titles once and keeps organizer titles as entered', async () => {
+  const state = await c.state();
+  const original = state.events.find(event => event.id === 'b');
+  const event = { ...original, title: 'Workshop chào thành viên mới' };
+  const search = (title, language) => discover('Solana', {
+    ...state, events: [{ ...event, title }],
+  }, new Date(), async () => false, language);
+  const english = await search(event.title, 'en');
+  assert.equal(english.events[0].id, original.id);
+  assert.equal(english.events[0].title, 'Welcome Workshop');
+  assert.ok(english.answer.includes('Welcome Workshop'));
+  assert.equal((await search(event.title, 'vi')).events[0].title, event.title);
+  assert.equal((await search('Sự kiện của ban tổ chức', 'en')).events[0].title, 'Sự kiện của ban tổ chức');
 });
 test('model ranks only supplied public evidence; invalid IDs trigger local fallback', async () => {
   let payload,
@@ -349,7 +375,10 @@ test('model ranks only supplied public evidence; invalid IDs trigger local fallb
     assert.equal(path, '/v1/chat/completions');
     assert.ok(!JSON.stringify(payload).includes('@example.test'));
     assert.equal((await call('/search', { query: 'Solana' })).json.mode, 'local');
-    assert.equal((await call('/search', { query: 'Solana' }, member)).json.mode, 'llm');
+    const english = await call('/search', { query: 'Solana', language: 'en' }, member);
+    assert.equal(english.json.mode, 'llm');
+    assert.match(english.json.answer, /^Found 1 matching event/);
+    assert.equal(JSON.parse(payload.messages[1].content).language, 'en');
     good = false;
     assert.equal((await discover('Workshop', await c.state())).mode, 'local');
     good = true;

@@ -158,7 +158,7 @@ export default function App() {
       {ops&&panel?.kind==='identity'&&<Account {...ops} mode={panel.mode} demoEnabled={demoEnabled} switchMode={switchAccountMode} onSession={onSession} openPerson={openPerson}/>}
       {ops&&event&&<EventDetail {...ops} event={event} openPerson={openPerson} openAccount={openAccount}/>}
       {ops&&panel?.kind==='passport'&&<Passport {...ops} openAccount={()=>openAccount('login')} openEvent={openEvent}/>}
-      {ops&&person&&<Profile {...ops} person={person}/>}
+      {ops&&person&&<Profile {...ops} person={person} openPassport={()=>open({kind:'passport'})}/>}
       {ops&&panel?.kind==='search'&&<SearchPanel {...ops} {...{query,setQuery,results,setResults}} openEvent={openEvent} openPerson={openPerson}/>}
     </div></div>
   </dialog>

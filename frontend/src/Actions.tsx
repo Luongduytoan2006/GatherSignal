@@ -45,7 +45,7 @@ export function SearchPanel({openEvent,openPerson,busy,run,query,setQuery,result
     {results&&<section className="results"><span className="eyebrow">{/fallback|local|rule|deterministic/i.test(results.mode)?t("TRUY XUẤT CỤC BỘ"):t("GỢI Ý TỪ DỮ LIỆU CÔNG KHAI")}</span><p>{results.answer}</p>{results.events.map(r=><button key={r.id} className="choice" data-return={'event-'+r.id} onClick={()=>openEvent(r.id)}><span><strong>{r.title}</strong><small>{r.reason}</small></span><ArrowUpRight size={17}/></button>)}{results.people.map(r=><button key={r.id} className="choice" data-return={'person-'+r.id} onClick={()=>openPerson(r.id)}><UserRound size={18}/><span><strong>{r.name}</strong><small>{r.reason}</small></span><ArrowUpRight size={17}/></button>)}</section>}</>
 }
 
-export function Profile({person,state,busy,run,refresh,notify}:ActionProps&{person:Person}) {
+export function Profile({person,state,busy,run,refresh,notify,openPassport}:ActionProps&{person:Person;openPassport:()=>void}) {
   const [proof,setProof]=useState('')
   const [reason,setReason]=useState('')
   const status=person.credential==='devnet'?t("Đã xác minh trên devnet"):person.credential==='demo'?t("Mốc demo do admin duyệt"):t("Chưa có chứng nhận")
@@ -66,6 +66,11 @@ export function Profile({person,state,busy,run,refresh,notify}:ActionProps&{pers
       <dl><div><dt>{t("Mốc cơ sở")}</dt><dd>{number(person.baseScore)}</dd></div>
         <div><dt>{t("Điểm tham dự")}</dt><dd>+{number(person.attendanceBonus)}</dd></div></dl>
     </section>
+    {person.id==='builder'&&<section className="action-box">
+      <div className="section-title"><ShieldCheck size={18}/><h3>{t("Chứng nhận Solana mô phỏng của An")}</h3></div>
+      <p>{t("CLB A cấp mốc 55 cho An trong bản mô phỏng LiteSVM. Dùng chứng nhận này để đăng ký workshop tại CLB B. Demo dùng ví mẫu có sẵn.")}</p>
+      <button className="primary" disabled={busy} onClick={openPassport}>{t("Mở chứng nhận để đăng ký workshop")}<ArrowRight size={16}/></button>
+    </section>}
     <section className="action-box proof-card">
       <div className="section-title"><CredentialIcon size={18}/><h3>{t("Chứng nhận ảnh hưởng")}</h3></div>
       <p className={'proof-status '+person.credential}>{status}</p>

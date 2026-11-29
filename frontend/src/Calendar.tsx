@@ -1,6 +1,6 @@
 import { language, locale, localizedSeed, t } from './locale'
 import { useState } from 'react'
-import { ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Flame, MapPin, Radio, Search, Sparkles, Users, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Flame, MapPin, Radio, Search, ShieldCheck, Sparkles, Users, X } from 'lucide-react'
 import { type CommunityEvent, dayDate, number, shortDate } from './api'
 import { EventArt, SourceTag } from './EventArt'
 
@@ -42,7 +42,7 @@ function EventRow({event,onOpen}: {event: CommunityEvent;onOpen: () => void}) {
   </button>
 }
 
-export default function Calendar({events,openEvent,openSearch}: {events:CommunityEvent[];openEvent:(id:string)=>void;openSearch:()=>void}) {
+export default function Calendar({events,openEvent,openSearch,openPassport}: {events:CommunityEvent[];openEvent:(id:string)=>void;openSearch:()=>void;openPassport:()=>void}) {
   const [source,setSource]=useState('all')
   const [selected,setSelected]=useState('')
   const featured=events.find(e=>e.id==='a') ?? events[0]
@@ -60,6 +60,7 @@ export default function Calendar({events,openEvent,openSearch}: {events:Communit
         <span className="poster-content"><span className="poster-date">{shortDate(featured.date)}<span>·</span>{dayDate(featured.date).getFullYear()}<i/>{featured.club}</span><strong>{localizedSeed(featured.title)}</strong>
         <span className="poster-place"><MapPin size={14}/>{featured.city}</span><span className="poster-link">{t("Xem sự kiện")} <ArrowUpRight size={15}/></span></span>
       </button>}
+      <button className="passport-entry" onClick={openPassport}><ShieldCheck size={26}/><span><strong>{t("Mang uy tín từ CLB A sang CLB B")}</strong><small>{t("Dùng thử chứng nhận builder · Mô phỏng Solana")}</small></span><ArrowRight size={19}/></button>
       <section className="upcoming"><div className="list-toolbar"><div className="section-title"><h2>{t("Sắp diễn ra")}</h2><span className="count">{upcoming.length}</span></div>
         <div className="filters">{[['all',t("Tất cả")],['luma','Luma'],['form',t("Form CLB")]].map(([id,label])=><button key={id} className={source===id?'active':''} aria-pressed={source===id} onClick={()=>setSource(id)}>{label}</button>)}{selected && <button className="date-filter" onClick={()=>setSelected('')}>{shortDate(selected)}<X size={13}/></button>}</div></div>
         <div className="events panel">{upcoming.map(e=><EventRow key={e.id} event={e} onOpen={()=>openEvent(e.id)}/>)}{upcoming.length===0 && <div className="empty"><CalendarDays/><p>{t("Chưa có sự kiện sắp tới cho lựa chọn này.")}</p><button className="text-btn" onClick={()=>{setSource('all');setSelected('')}}>{t("Xem tất cả sự kiện")}</button></div>}</div>

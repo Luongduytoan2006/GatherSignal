@@ -5,9 +5,10 @@ import { Profile, SearchPanel } from './Actions'
 import Account, { type AccountMode } from './Account'
 import Calendar from './Calendar'
 import EventDetail from './EventDetail'
+import Passport from './Passport'
 import { initials, localDemo, number, readState, type SearchResult, type State } from './api'
 
-type Panel = {kind:'event'|'person';id:string} | {kind:'identity';mode:AccountMode} | {kind:'search'}
+type Panel = {kind:'event'|'person';id:string} | {kind:'identity';mode:AccountMode} | {kind:'search'|'passport'}
 const themes = {
   system:{label:'Theo thiết bị',Icon:Laptop},
   light:{label:'Giao diện sáng',Icon:Sun},
@@ -60,6 +61,13 @@ export default function App() {
   const [lang,setLang]=useState(language)
   const [page,setPage]=useState<'calendar'|'people'>('calendar')
   const [panels,setPanels]=useState<Panel[]>([])
+  const passportLink=useRef(new URLSearchParams(window.location.search).get('demo')==='passport')
+  useEffect(()=>{
+    if(state&&passportLink.current){
+      passportLink.current=false
+      setPanels([{kind:'passport'}])
+    }
+  },[state])
   const [theme,setTheme]=useState<Theme>(themeChoice)
   const [busy,setBusy]=useState(false)
   const [bootError,setBootError]=useState('')
@@ -137,18 +145,19 @@ export default function App() {
   </div></header>
   <main className="shell">{bootError&&<div className="error banner" role="alert">{bootError}<button className="text-btn" onClick={()=>void refresh().catch(e=>setBootError(e.message))}>{t("Thử lại")}</button></div>}
     {!state&&!bootError&&<div className="loading" role="status">{t("Đang tải lịch cộng đồng…")}</div>}
-    {state && (page==='calendar'?<Calendar events={state.events} openEvent={openEvent} openSearch={()=>open({kind:'search'})}/>:<>
+    {state && (page==='calendar'?<Calendar events={state.events} openEvent={openEvent} openSearch={()=>open({kind:'search'})} openPassport={()=>open({kind:'passport'})}/>:<>
       <div className="page-heading"><div><div className="eyebrow"><Radio size={14}/>{t("CỘNG ĐỒNG SOLANA")}</div><h1>{t("Thành viên")}<span>.</span></h1><p>{t("Những thành viên đã chọn công khai hồ sơ ảnh hưởng của mình.")}</p></div><button className="secondary" onClick={()=>open({kind:'search'})}><Search size={16}/>{t("Tìm với AI")}</button></div>
       <div className="people-grid">{[...state.people].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,lang)).map(p=><button className="person-card panel" onClick={()=>openPerson(p.id)} key={p.id}><span className={'avatar big '+p.id}>{initials(p.name)}</span><ArrowUpRight className="person-arrow" size={18}/><strong>{p.name}</strong><span>{p.topics.join(' · ')}</span><div><span>{t("Điểm ảnh hưởng")}</span><b>{number(p.score)}</b></div></button>)}</div></>)}
   </main>
   <footer className="site-footer"><span><img src="/signal.svg" alt=""/>GatherSignal</span><small>{lang==='vi'?'Lịch cộng đồng Solana':'Solana community calendar'}</small></footer>
-  <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?t("Chi tiết sự kiện"):panel?.kind==='person'?t("Hồ sơ thành viên"):panel?.kind==='identity'?t("Tài khoản"):t("Tìm kiếm")} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
-    <div className="drawer-inner"><div className="drawer-bar">{panels.length>1?<button className="text-btn" disabled={busy} onClick={back}><ArrowLeft size={16}/>{t("Quay lại")}</button>:<span><img src="/signal.svg" alt=""/>GatherSignal<ChevronRight size={12}/>{panel?.kind==='event'?t("Sự kiện"):panel?.kind==='person'?t("Thành viên"):panel?.kind==='search'?t("Khám phá"):t("Tài khoản")}</span>}<button className="icon" aria-label={t("Đóng")} disabled={busy} onClick={close}><X size={19}/></button></div>
+  <dialog ref={dialog} className="drawer" aria-label={panel?.kind==='event'?t("Chi tiết sự kiện"):panel?.kind==='person'?t("Hồ sơ thành viên"):panel?.kind==='identity'?t("Tài khoản"):panel?.kind==='passport'?t("Chứng nhận builder"):t("Tìm kiếm")} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
+    <div className="drawer-inner"><div className="drawer-bar">{panels.length>1?<button className="text-btn" disabled={busy} onClick={back}><ArrowLeft size={16}/>{t("Quay lại")}</button>:<span><img src="/signal.svg" alt=""/>GatherSignal<ChevronRight size={12}/>{panel?.kind==='event'?t("Sự kiện"):panel?.kind==='person'?t("Thành viên"):panel?.kind==='search'?t("Khám phá"):panel?.kind==='passport'?t("Chứng nhận builder"):t("Tài khoản")}</span>}<button className="icon" aria-label={t("Đóng")} disabled={busy} onClick={close}><X size={19}/></button></div>
     {toast&&panel&&<div className="drawer-status" role="status"><Check size={14}/>{toast}</div>}
     {error&&<p className="error floating-error" role="alert">{error}</p>}
     <div className="drawer-body" ref={pane} key={panel?.kind+(panel&&'id'in panel?panel.id:panel?.kind==='identity'?panel.mode:'')}>
       {ops&&panel?.kind==='identity'&&<Account {...ops} mode={panel.mode} demoEnabled={demoEnabled} switchMode={switchAccountMode} onSession={onSession} openPerson={openPerson}/>}
       {ops&&event&&<EventDetail {...ops} event={event} openPerson={openPerson} openAccount={openAccount}/>}
+      {ops&&panel?.kind==='passport'&&<Passport {...ops} openAccount={()=>openAccount('login')} openEvent={openEvent}/>}
       {ops&&person&&<Profile {...ops} person={person}/>}
       {ops&&panel?.kind==='search'&&<SearchPanel {...ops} {...{query,setQuery,results,setResults}} openEvent={openEvent} openPerson={openPerson}/>}
     </div></div>

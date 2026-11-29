@@ -9,6 +9,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { Repository, digest, type Person, type Store } from './database';
 import { parseGuests, type GuestRow } from './luma';
+import type { SimulatedPassport } from './passport';
 
 type ProfileRow = Person & {
   wallet_address: string | null;
@@ -37,6 +38,7 @@ type RegistrationRow = {
   person: string;
   name: string;
   public_name: number;
+  proof_address: string | null;
   weight: number;
   checked: number;
   status: string;
@@ -64,7 +66,9 @@ export class Community implements OnModuleInit, OnModuleDestroy {
     const current = profiles.find((p) => p.id === actor?.id);
     const events = await tx.events();
     const rows = await tx.list<RegistrationRow>(
-      `SELECT r.*,p.name,p.public_name FROM registrations r JOIN people p ON p.id=r.person
+      `SELECT r.*,p.name,p.public_name,s.address AS proof_address
+       FROM registrations r JOIN people p ON p.id=r.person
+       LEFT JOIN simulated_registration_proofs s ON s.event=r.event AND s.person=r.person
        ORDER BY p.name,p.id`,
     );
     const byEvent = new Map<string, RegistrationRow[]>();
@@ -88,6 +92,8 @@ export class Community implements OnModuleInit, OnModuleDestroy {
           weight: r.weight / 10,
           checkedIn: !!r.checked,
           status: r.status,
+          proofNetwork: r.proof_address ? 'simulation' as const : null,
+          proofAddress: r.proof_address,
         }));
       return {
         ...event,
@@ -136,24 +142,36 @@ export class Community implements OnModuleInit, OnModuleDestroy {
     const awarded = await tx.run('INSERT INTO attendance(event,person) VALUES(?,?) ON CONFLICT(event,person) DO NOTHING', event, id);
     if (awarded.changes) await tx.run('UPDATE people SET bonus=CASE WHEN bonus<9 THEN bonus+1 ELSE bonus END WHERE id=?', id);
   }
-  async form(event: string, actor: Person, cancel = false) {
+  async form(event: string, actor: Person, cancel = false, passport?: SimulatedPassport) {
     await this.repo.transaction(async (tx) => {
       if (!await tx.one("SELECT 1 FROM events WHERE id=? AND source='form'", event))
         throw new NotFoundException('Không tìm thấy biểu mẫu đăng ký cho sự kiện này.');
       const previous = await tx.registration(event, actor.id);
       if (cancel) {
-        if (previous?.status === 'approved')
+        if (previous?.status === 'approved') {
           await tx.run("UPDATE registrations SET status='cancelled' WHERE event=? AND person=?", event, actor.id);
+          await tx.run('DELETE FROM simulated_registration_proofs WHERE event=? AND person=?', event, actor.id);
+        }
         return;
       }
-      if (previous?.status === 'approved') return;
+      if (previous?.status === 'approved') {
+        if (passport && !await tx.one(
+          'SELECT 1 FROM simulated_registration_proofs WHERE event=? AND person=? AND address=? AND signature=?',
+          event, actor.id, passport.address, passport.signature,
+        )) throw new ConflictException('Bạn đã đăng ký. Hãy hủy lượt đăng ký hiện tại trước khi sử dụng chứng nhận.');
+        return;
+      }
       const p = (await tx.person(actor.id))!;
       await tx.run(
         `INSERT INTO registrations(event,person,status,weight) VALUES(?,?,'approved',?)
         ON CONFLICT(event,person) DO UPDATE SET status='approved',weight=excluded.weight`,
         event,
         p.id,
-        p.base + p.bonus,
+        (passport ? passport.rank * 10 : p.base) + p.bonus,
+      );
+      if (passport) await tx.run(
+        'INSERT INTO simulated_registration_proofs(event,person,address,signature) VALUES(?,?,?,?)',
+        event, p.id, passport.address, passport.signature,
       );
     });
     return this.state(actor);

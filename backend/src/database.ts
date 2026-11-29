@@ -121,6 +121,11 @@ CREATE TABLE IF NOT EXISTS registrations (
   weight INTEGER NOT NULL, checked INTEGER NOT NULL DEFAULT 0, source_time INTEGER,
   PRIMARY KEY(event,person)
 );
+CREATE TABLE IF NOT EXISTS simulated_registration_proofs (
+  event TEXT NOT NULL, person TEXT NOT NULL, address TEXT NOT NULL, signature TEXT NOT NULL,
+  PRIMARY KEY(event,person),
+  FOREIGN KEY(event,person) REFERENCES registrations(event,person) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS attendance (
   event TEXT NOT NULL, person TEXT NOT NULL REFERENCES people(id), PRIMARY KEY(event,person)
 );

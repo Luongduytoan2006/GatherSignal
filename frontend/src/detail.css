@@ -134,3 +134,21 @@ table {border-collapse:collapse;width:100%;font-size:12px;text-align:left}td,th{
 .proof-storage {display:flex;gap:8px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px;color:var(--muted);font-size:12px;line-height:1.55}
 .proof-storage svg {align-self:flex-start;margin-top:2px}
 .proof-card .text-btn {margin-bottom:10px}
+.passport-entry {display:flex;align-items:center;gap:13px;padding:15px 18px;border:1px solid var(--accent-line);border-radius:14px;background:var(--blush);color:var(--accent);width:100%;text-align:left;margin-top:14px}
+.passport-entry span {display:grid;gap:3px;flex:1}
+.passport-entry strong,.passport-entry small {color:var(--ink)}
+.passport-entry small {font-size:12px;color:var(--muted)}
+.passport-entry:hover {border-color:var(--accent)}
+.passport-network {display:inline-flex;align-items:center;gap:6px;color:var(--accent);border:1px solid var(--accent-line);padding:5px 9px;border-radius:30px;font-size:12px;font-weight:650}
+.passport-card {display:flex;border:1px solid var(--accent-line);border-radius:15px;overflow:hidden;background:var(--panel)}
+.passport-rank {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--blush);color:var(--accent);padding:14px;font-size:12px;font-weight:650;text-align:center}
+.passport-rank strong {font-size:42px;line-height:1}
+.passport-issued {display:grid;align-content:center;grid-template-columns:auto 1fr;gap:6px 12px;padding:15px;font-size:13px}
+.passport-issued span,.passport-proof p {color:var(--muted)}
+.passport-proof {margin:15px 0;font-size:13px}
+.passport-proof summary {font-weight:650;cursor:pointer;padding:8px 0}
+.passport-proof dl {display:grid;gap:9px;margin:13px 0}
+.passport-proof dt {font-weight:650}
+.passport-proof dd {margin:2px 0;overflow-wrap:anywhere;color:var(--muted)}
+.passport-proof a {display:inline-flex;align-items:center;gap:4px}
+@media(max-width:390px){.passport-issued{grid-template-columns:1fr;gap:2px;padding:12px}.passport-issued strong:not(:last-child){margin-bottom:5px}}

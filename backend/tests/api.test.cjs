@@ -133,6 +133,65 @@ test('parallel previews calculate isolated projections without exposing or savin
   assert.equal(await c.repo.byEmail('preview-only@example.test'), undefined);
 });
 
+test('Club B verifies a simulated Club A passport and freezes it only on the holder’s own RSVP', async () => {
+  const endpoint = '/passport-demo';
+  const artifact = await call(endpoint);
+  assert.equal(artifact.code, 200);
+  assert.equal(artifact.json.network, 'simulation');
+  assert.equal(artifact.json.rank, 55);
+  for (const field of ['issuer', 'recipient', 'address', 'signature']) assert.ok(artifact.json[field]);
+  for (const action of ['verify', 'register']) {
+    const route = `${endpoint}/${action}`;
+    assert.equal((await call(route, {})).code, 401);
+    for (const other of [member, admin, host]) assert.equal((await call(route, {}, other)).code, 403);
+    assert.equal((await call(route, { personId: 'builder', rank: 999 }, builder)).code, 400);
+  }
+
+  const initial = (await call('/state', undefined, builder)).json;
+  const verification = await call(`${endpoint}/verify`, {}, builder);
+  assert.equal(verification.code, 200);
+  assert.deepEqual(verification.json, { verified: true, network: 'simulation', rank: 55 });
+  assert.deepEqual((await call('/state', undefined, builder)).json, initial);
+
+  const adapter = require('../dist/passport');
+  const loadChain = adapter.passportChain;
+  try {
+    const chain = loadChain();
+    adapter.passportChain = () => ({ ...chain, readPassport: async () => ({ ...artifact.json, rank: 99 }) });
+    for (const action of ['verify', 'register']) {
+      assert.equal((await call(`${endpoint}/${action}`, {}, builder)).code, 422);
+    }
+    assert.deepEqual((await call('/state', undefined, builder)).json, initial);
+  } finally {
+    adapter.passportChain = loadChain;
+  }
+
+  const workshop = (state) => state.events.find((e) => e.id === 'b');
+  const ordinary = await call('/events/b/register', {}, builder);
+  assert.equal((await call(`${endpoint}/register`, {}, builder)).code, 409);
+  assert.deepEqual((await call('/state', undefined, builder)).json, ordinary.json);
+  await call('/events/b/cancel', {}, builder);
+  const joined = await Promise.all([1, 2].map(() => call(`${endpoint}/register`, {}, builder)));
+  for (const result of joined) {
+    assert.equal(result.code, 200);
+    const card = workshop(result.json);
+    assert.equal(card.registrationCount, 1);
+    assert.equal(card.heat, 55 + initial.currentUser.attendanceBonus);
+    assert.equal(card.registrations[0].proofNetwork, 'simulation');
+    assert.equal(card.registrations[0].proofAddress, artifact.json.address);
+    assert.deepEqual(result.json.currentUser, initial.currentUser);
+  }
+  assert.deepEqual(workshop((await call('/state')).json), workshop(joined[0].json));
+  const cancelled = workshop((await call('/events/b/cancel', {}, builder)).json);
+  assert.equal(cancelled.heat, 0);
+  assert.equal(cancelled.registrations[0].proofNetwork, null);
+  const next = workshop((await call('/events/b/register', {}, builder)).json);
+  assert.equal(next.heat, initial.currentUser.score);
+  assert.equal(next.registrations[0].proofAddress, null);
+  assert.equal(next.registrations[0].proofNetwork, null);
+  await call('/events/b/cancel', {}, builder);
+});
+
 test('full scenario: preview, import 2, approve 55, import 57, check in 55.1, form B 55.1 then cancel', async () => {
   const { json: s } = await call('/events/a/samples', undefined, host);
   const preview = await call('/events/a/preview', { csv: s.initial }, host);
@@ -166,6 +225,13 @@ test('full scenario: preview, import 2, approve 55, import 57, check in 55.1, fo
     assert.deepEqual(eventsOf((await call('/events/b/cancel', {}, builder)).json), [57, 0]);
   const p = await c.repo.person('builder');
   assert.equal(p.base + p.bonus, 551);
+});
+test('a portable rank preserves the holder’s earned attendance bonus in the new heat snapshot', async () => {
+  const result = await call('/passport-demo/register', {}, builder);
+  assert.equal(result.code, 200);
+  assert.equal(result.json.currentUser.attendanceBonus, 0.1);
+  assert.equal(result.json.events.find((e) => e.id === 'b').heat, 55.1);
+  await call('/events/b/cancel', {}, builder);
 });
 test('private imported guests stay private, pending rows are cold, cancellation uses the frozen weight and stale rows cannot resurrect them', async () => {
   const row = (status, date, checked = false) =>

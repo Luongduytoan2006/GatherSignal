@@ -20,6 +20,7 @@ import { Community } from './community';
 import { validEmail, type Person, type Store } from './database';
 import { discover } from './search';
 import { verifyDevnet } from './devnet';
+import { passportChain } from './passport';
 import { bindWallet, challengeWallet } from './wallet';
 
 const demoIds = new Set(['member', 'friend', 'builder', 'host', 'admin']);
@@ -58,6 +59,35 @@ export class Api {
   }
   @Get('health') health() {
     return { ok: true };
+  }
+  @Get('passport-demo')
+  passportDemo() {
+    return passportChain().readPassport();
+  }
+  private async verifiedPassport(req: Request, body: unknown) {
+    const person = await this.actor(req, 'member');
+    if (person.id !== 'builder') throw new ForbiddenException('Chứng nhận mẫu này thuộc về tài khoản builder.');
+    fields(body);
+    const chain = passportChain();
+    try {
+      const proof = await chain.readPassport();
+      await chain.verifyPassport(proof);
+      return { person, proof };
+    } catch {
+      throw new UnprocessableEntityException('CLB B không xác minh được chứng nhận mô phỏng.');
+    }
+  }
+  @Post('passport-demo/verify')
+  @HttpCode(200)
+  async verifyPassport(@Req() req: Request, @Body() body: unknown) {
+    const { proof } = await this.verifiedPassport(req, body);
+    return { verified: true, network: proof.network, rank: proof.rank };
+  }
+  @Post('passport-demo/register')
+  @HttpCode(200)
+  async registerWithPassport(@Req() req: Request, @Body() body: unknown) {
+    const { person, proof } = await this.verifiedPassport(req, body);
+    return this.community.form('b', person, false, proof);
   }
   @Get('state') async state(@Req() req: Request) {
     return this.community.state(await this.community.repo.session(token(req)));

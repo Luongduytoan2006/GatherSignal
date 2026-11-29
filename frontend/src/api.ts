@@ -24,7 +24,7 @@ export interface CommunityEvent {
   heat: number
   registrationCount: number
   checkInCount: number
-  registrations: {personId: string | null; name: string | null; status: string; checkedIn: boolean; weight: number}[]
+  registrations: {personId: string | null; name: string | null; status: string; checkedIn: boolean; weight: number; proofNetwork?: 'simulation' | null; proofAddress?: string | null}[]
   lastImportedAt?: string | null
   date: string
   city: string

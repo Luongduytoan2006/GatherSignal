@@ -85,7 +85,8 @@ export default function App() {
   return <><header className="masthead"><div className="nav-inner">
     <button className="brand" aria-label="GatherSignal · Trang lịch" onClick={()=>setPage('calendar')}><img src="/signal.svg" alt=""/><span>Gather<span>Signal</span></span></button>
     <nav aria-label="Điều hướng chính"><button aria-current={page==='calendar'?'page':undefined} onClick={()=>setPage('calendar')}><Compass size={16}/>Khám phá</button><button aria-current={page==='people'?'page':undefined} onClick={()=>setPage('people')}><Users size={16}/>Thành viên</button></nav>
-    <div className="nav-actions"><label className="theme-control" title="Giao diện">{theme==='system'?<Laptop size={16}/>:theme==='dark'?<Moon size={16}/>:<Sun size={16}/>}<select aria-label="Giao diện" value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="system">Theo thiết bị</option><option value="light">Giao diện sáng</option><option value="dark">Giao diện tối</option></select></label>
+    <div className={user?'nav-actions':'nav-actions guest-actions'}><label className="theme-control" title="Giao diện">{theme==='system'?<Laptop size={16}/>:theme==='dark'?<Moon size={16}/>:<Sun size={16}/>}<select aria-label="Giao diện" value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="system">Theo thiết bị</option><option value="light">Giao diện sáng</option><option value="dark">Giao diện tối</option></select></label>
+    {!user&&<button className="text-btn login-entry" disabled={!state} onClick={()=>openAccount('login')}>Đăng nhập</button>}
     <button className={'identity'+(user?'':' guest-account')} disabled={!state} onClick={()=>openAccount('signup')}><CircleUserRound size={17}/><span>{user?.name??'Tạo tài khoản'}</span>{user&&<ChevronDown size={13}/>}</button>
     </div>
   </div></header>

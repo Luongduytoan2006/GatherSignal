@@ -47,6 +47,7 @@ body.locked{overflow:hidden}
 .account-consent input[type=checkbox] {width:16px;height:16px;margin:0;accent-color:var(--accent)}
 .account-switch {font-size:13px}
 .identity.guest-account>span {max-width:none}
+.guest-actions .login-entry,.guest-actions .identity {white-space:nowrap}
 .drawer-body input[type=file] {font-size:12px}
 .drawer-body input[type=file]::file-selector-button {border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;font:inherit;padding:4px 7px;margin-right:8px}
 .drawer-body form+.suggestions,.action-box>form:not(:first-child){margin-top:12px}
@@ -93,11 +94,15 @@ table {border-collapse:collapse;width:100%;font-size:12px;text-align:left}td,th{
 @media(max-width:510px) {
   .nav-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4px}.nav-inner nav{grid-column:1/-1}.nav-actions{grid-column:2;grid-row:1}.identity>span{display:inline-block;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nav-inner,.shell,.site-footer{padding-inline:16px}.page-heading{align-items:flex-start}.place-label{display:none}
+  .guest-actions .identity>svg {display:none}
   .side-column{display:flex;flex-direction:column;align-items:stretch;gap:14px}.search-promo{padding:16px}
   .month{padding:17px}.day{height:30px;width:30px}.month-head h3{font-size:17px}.month-head .icon{width:30px}
   .thumb{width:42px;height:45px}.event-row{gap:8px;padding:12px 10px}.date-tile{min-width:29px}.date-tile strong{font-size:22px}.event-info>strong{font-size:15px}
   .row-arrow{display:none}.row-numbers small{font-size:9px}.poster-link{font-size:11px;padding:8px 10px}
   .drawer{border:0}.site-footer small{font-size:10px}
+}
+@media(max-width:380px) {
+  .nav-inner .guest-actions {grid-column:1/-1;grid-row:2;margin-top:8px}
 }
 @media(max-width:360px) {
   .thumb {display:none}.brand {font-size:20px}.brand img{width:26px}.identity>span{max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.page-heading .secondary{padding:6px}.hero{min-height:255px}

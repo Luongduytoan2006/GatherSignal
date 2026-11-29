@@ -7,10 +7,51 @@ import EventDetail from './EventDetail'
 import { initials, localDemo, number, readState, type SearchResult, type State } from './api'
 
 type Panel = {kind:'event'|'person';id:string} | {kind:'identity';mode:AccountMode} | {kind:'search'}
-type Theme='system'|'dark'|'light'
+const themes = {
+  system:{label:'Theo thiết bị',Icon:Laptop},
+  light:{label:'Giao diện sáng',Icon:Sun},
+  dark:{label:'Giao diện tối',Icon:Moon},
+}
+type Theme=keyof typeof themes
 function themeChoice():Theme {
   const saved=localStorage.getItem('gs-theme')
   return saved==='dark'||saved==='light'?saved:'system'
+}
+
+function ThemeControl({theme,onChange}:{theme:Theme;onChange:(theme:Theme)=>void}) {
+  const [open,setOpen]=useState(false)
+  const control=useRef<HTMLDivElement>(null)
+  const trigger=useRef<HTMLButtonElement>(null)
+  const {Icon}=themes[theme]
+
+  useEffect(()=>{
+    if(!open)return
+    const dismiss=(e:PointerEvent)=>{
+      if(e.target instanceof Node&&!control.current?.contains(e.target))setOpen(false)
+    }
+    document.addEventListener('pointerdown',dismiss)
+    return()=>document.removeEventListener('pointerdown',dismiss)
+  },[open])
+
+  const close=()=>{
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
+  return <div className="theme-picker" ref={control}
+    onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}
+    onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();close()}}}>
+    <button type="button" className="theme-control" ref={trigger} aria-label="Giao diện" aria-expanded={open}
+      aria-controls="theme-options" onClick={()=>{trigger.current?.focus();setOpen(!open)}}><Icon size={16}/></button>
+    <div className="theme-options" id="theme-options" role="group" aria-label="Chế độ giao diện" hidden={!open}>
+      {(Object.keys(themes) as Theme[]).map(value=>{
+        const {label,Icon:OptionIcon}=themes[value]
+        return <button type="button" key={value} aria-pressed={theme===value} onClick={()=>{onChange(value);close()}}>
+          <OptionIcon size={16}/><span>{label}</span>{theme===value&&<Check size={15}/>}
+        </button>
+      })}
+    </div>
+  </div>
 }
 
 export default function App() {
@@ -85,7 +126,7 @@ export default function App() {
   return <><header className="masthead"><div className="nav-inner">
     <button className="brand" aria-label="GatherSignal · Trang lịch" onClick={()=>setPage('calendar')}><img src="/signal.svg" alt=""/><span>Gather<span>Signal</span></span></button>
     <nav aria-label="Điều hướng chính"><button aria-current={page==='calendar'?'page':undefined} onClick={()=>setPage('calendar')}><Compass size={16}/>Khám phá</button><button aria-current={page==='people'?'page':undefined} onClick={()=>setPage('people')}><Users size={16}/>Thành viên</button></nav>
-    <div className={user?'nav-actions':'nav-actions guest-actions'}><label className="theme-control" title="Giao diện">{theme==='system'?<Laptop size={16}/>:theme==='dark'?<Moon size={16}/>:<Sun size={16}/>}<select aria-label="Giao diện" value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="system">Theo thiết bị</option><option value="light">Giao diện sáng</option><option value="dark">Giao diện tối</option></select></label>
+    <div className={user?'nav-actions':'nav-actions guest-actions'}><ThemeControl theme={theme} onChange={setTheme}/>
     {!user&&<button className="text-btn login-entry" disabled={!state} onClick={()=>openAccount('login')}>Đăng nhập</button>}
     <button className={'identity'+(user?'':' guest-account')} disabled={!state} onClick={()=>openAccount('signup')}><CircleUserRound size={17}/><span>{user?.name??'Tạo tài khoản'}</span>{user&&<ChevronDown size={13}/>}</button>
     </div>
